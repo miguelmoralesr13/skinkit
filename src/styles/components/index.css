@@ -131,3 +131,6 @@
 @import './schedule-grid.css' layer(components);
 @import './sortable-list.css' layer(components);
 @import './location-picker.css' layer(components);
+@import './item-collection.css' layer(components);
+@import './item-view-selector.css' layer(components);
+@import './item-detail.css' layer(components);

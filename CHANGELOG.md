@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0
+
+Versión menor, aditiva y compatible: un componente nuevo (con dos piezas sueltas) y un arreglo de teclado en `Menu`. Sin usar lo nuevo, el marcado y el CSS de lo existente no cambian.
+
+### Componentes nuevos
+- `ItemCollection`: listado de elementos con siete modos de vista (`cards`, `list`, `list-image`, `image-grid`, `named-grid`, `dense`, `large`; el último, de letra y botones grandes para personas adultas). Incluye el selector «Vista», el detalle al mantener presionado (~450 ms; clic derecho en escritorio) con anterior/siguiente, deslizar a la derecha = `onActivate` y a la izquierda = `onDecrement` (solo touch/pen), tira de ayuda descartable, «Ver más» y los estados cargando (esqueleto con la forma del modo), vacío, error con «Reintentar», sin conexión y solo lectura. Genérico (`items` con título, subtítulo, imagen, valor, badge y unidades; callbacks `onActivate` / `onDecrement` / `onDetailOpen`; contenido propio del detalle con `renderDetail`). Modo controlado (`mode` + `onModeChange`) o no (`defaultMode`).
+- `ItemViewSelector` e `ItemDetail`: las dos piezas del anterior, exportadas por si armas tu propio listado.
+- Helpers exportados: `useItemGestures`, `ITEM_VIEW_MODES`, `safeItemViewMode`, `itemViewColumns`, `itemViewLimit` / `itemViewLimitForPages` (paginación por modo), `swipeDirection`, `placeholderTone` / `placeholderInitial`…
+- Textos: diccionario `itemCollection` en es y en (modos, avisos, botones); se pisan por instancia con `texts` o para todo el árbol con `SkinkitProvider messages`. CSS en `item-collection.css`, `item-view-selector.css` e `item-detail.css`, con variables `--sk-item-collection-*`.
+
+### Arreglos
+- `Menu`: la navegación por teclado (foco inicial y ↑ ↓ Home End) ahora también recorre los ítems con `role="menuitemradio"` / `menuitemcheckbox` (antes solo `menuitem`). Los `menuitem` siguen igual.
+
 ## 0.9.3
 
 Aditiva y compatible; reúne la 0.9.2 (token `--text-sk-xs`, sin publicar aparte) y tres huecos que Caxuela halló al migrar.

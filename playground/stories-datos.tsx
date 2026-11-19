@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Disclosure, Heatmap, LocationPicker, ScheduleGrid, SortableList, StackedBar, Textarea } from '../src'
-import type { ScheduleGridEntry } from '../src'
+import { Disclosure, Heatmap, ItemCollection, LocationPicker, ScheduleGrid, SortableList, StackedBar, Textarea } from '../src'
+import type { ItemCollectionItem, ItemViewMode, ScheduleGridEntry } from '../src'
 import type { StoryGroup } from './stories'
 
 // Historias de los componentes de datos y listas (zona 2). Datos neutros, sin dominio de negocio.
@@ -108,7 +108,62 @@ function CollapsibleDemo() {
   )
 }
 
+/** Imagen de muestra sin red: un cuadro de color en un data-URI. */
+const muestra = (color: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="${color}"/></svg>`)}`
+
+const ITEMS_MUESTRA: ItemCollectionItem[] = [
+  { id: '1', title: 'Cuaderno de rayas', subtitle: 'Pieza · 24 en existencia', value: '$38.00', badge: 'PIEZA', image: muestra('#7aa2f7'), directActivation: true },
+  { id: '2', title: 'Hilo de algodón', subtitle: 'Metro · 120 en existencia', value: '$12.50', badge: 'METRO', badgeNotable: true, image: muestra('#e0af68'), directActivation: false },
+  { id: '3', title: 'Pegamento escolar', subtitle: 'Pieza · 8 en existencia', value: '$22.00', previousValue: '$26.00', badge: 'OFERTA', badgeNotable: true, directActivation: true, count: 2 },
+  { id: '4', title: 'Regla de 30 cm', subtitle: 'Pieza', valueNotice: 'Sin precio', badge: 'PIEZA', directActivation: false },
+  { id: '5', title: 'Tijeras punta roma', subtitle: 'Pieza · 15 en existencia', value: '$45.00', badge: 'PIEZA', image: muestra('#9ece6a'), directActivation: true },
+  { id: '6', title: 'Marcatextos amarillo', subtitle: 'Pieza · 60 en existencia', value: '$14.00', badge: 'PIEZA', directActivation: true },
+  { id: '7', title: 'Carpeta con broche', subtitle: 'Pieza · 31 en existencia', value: '$19.00', badge: 'PIEZA', image: muestra('#f7768e'), directActivation: true },
+  { id: '8', title: 'Cinta adhesiva', subtitle: 'Rollo · 40 en existencia', value: '$9.00', badge: 'ROLLO', directActivation: true },
+]
+
+function ItemCollectionDemo({ estado }: { estado?: 'cargando' | 'error' | 'vacio' | 'solo-lectura' }) {
+  const [modo, setModo] = useState<ItemViewMode>('cards')
+  const [cuenta, setCuenta] = useState<Record<string, number>>({ '3': 2 })
+  const [ayuda, setAyuda] = useState(true)
+  const items: ItemCollectionItem[] = ITEMS_MUESTRA.map((i) => ({ ...i, count: cuenta[i.id] ?? 0 }))
+  const sumar = (i: ItemCollectionItem) => setCuenta((c) => ({ ...c, [i.id]: (c[i.id] ?? 0) + 1 }))
+  const restar = (i: ItemCollectionItem) => setCuenta((c) => ({ ...c, [i.id]: Math.max(0, (c[i.id] ?? 0) - 1) }))
+  return (
+    <div style={{ width: '100%', maxWidth: 760 }}>
+      <ItemCollection
+        label="Artículos"
+        items={estado === 'cargando' ? undefined : estado === 'vacio' ? [] : items}
+        error={estado === 'error' ? 'No se pudo cargar el catálogo' : undefined}
+        onRetry={() => {}}
+        mode={modo}
+        onModeChange={setModo}
+        onActivate={sumar}
+        onDecrement={restar}
+        readOnly={estado === 'solo-lectura'}
+        readOnlyBanner="Tu rol solo puede ver los artículos"
+        texts={{ viewMenuNote: 'Se guarda en este equipo', detailAdd: 'Agregar al pedido' }}
+        help={ayuda ? { text: 'Mantén presionado un artículo para ver su detalle; desliza para sumar o quitar.', onClose: () => setAyuda(false) } : undefined}
+        empty={estado === 'vacio' ? <p style={{ opacity: 0.7 }}>Aún no hay artículos. Agrega el primero.</p> : undefined}
+        renderDetail={(i) => <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.7 }}>{i.subtitle}</p>}
+        getDescription={(i) => (i.id === '1' ? 'Cuaderno profesional de 100 hojas con pasta dura.' : null)}
+      />
+    </div>
+  )
+}
+
 export const STORY_GROUPS_DATOS: StoryGroup[] = [
+  {
+    component: 'ItemCollection',
+    stories: [
+      { name: 'Siete modos de vista', render: () => <ItemCollectionDemo /> },
+      { name: 'Cargando', render: () => <ItemCollectionDemo estado="cargando" /> },
+      { name: 'Error con reintentar', render: () => <ItemCollectionDemo estado="error" /> },
+      { name: 'Vacío con guía', render: () => <ItemCollectionDemo estado="vacio" /> },
+      { name: 'Solo lectura', render: () => <ItemCollectionDemo estado="solo-lectura" /> },
+    ],
+  },
   {
     component: 'StackedBar',
     stories: [

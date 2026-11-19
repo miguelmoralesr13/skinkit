@@ -75,6 +75,50 @@ export interface SkinkitMessages {
     pip: string
     exitPip: string
   }
+  /** ItemCollection, ItemViewSelector e ItemDetail (listado con modos de vista). Plano a propósito: se pisa por clave. */
+  itemCollection: {
+    label: string
+    viewButton: string
+    viewButtonLabel: string
+    viewMenuTitle: string
+    /** Nota al pie del menú de vista; vacía = no se pinta. */
+    viewMenuNote: string
+    modeCards: string
+    modeCardsHelp: string
+    modeList: string
+    modeListHelp: string
+    modeListImage: string
+    modeListImageHelp: string
+    modeImageGrid: string
+    modeImageGridHelp: string
+    modeNamedGrid: string
+    modeNamedGridHelp: string
+    modeDense: string
+    modeDenseHelp: string
+    modeLarge: string
+    modeLargeHelp: string
+    offline: string
+    loading: string
+    empty: string
+    error: string
+    retry: string
+    showMore: string
+    add: string
+    increment: string
+    decrement: string
+    countLabel: string
+    noticeIncrement: string
+    noticeDecrement: string
+    readOnly: string
+    closeHelp: string
+    detailClose: string
+    detailPrevious: string
+    detailNext: string
+    detailPosition: string
+    detailAdd: string
+    detailDone: string
+    detailReadOnly: string
+  }
   multiSelect: { empty: string; remove: string }
   numberInput: { increment: string; decrement: string }
   pagination: { label: string; previous: string; next: string; page: string }

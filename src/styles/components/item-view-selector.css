@@ -1,0 +1,47 @@
+/* ── ItemViewSelector ───────────────────────────────────────── */
+/* Compone Menu: aquí solo se afina el disparador, el panel (alineado a la derecha) y las opciones. */
+[data-sk='item-view-selector'] {
+  --sk-item-view-selector-active: var(--color-sk-primary);
+  --sk-item-view-selector-muted: var(--color-sk-text-muted);
+  --sk-item-view-selector-border: var(--color-sk-border);
+  @apply inline-block;
+}
+[data-sk='item-view-selector'] [data-sk='menu'] [data-part='trigger'] {
+  @apply flex h-11 items-center gap-2 px-3 text-sk-sm font-semibold;
+}
+[data-sk='item-view-selector'] [data-sk='menu'][data-side] [data-part='content'] {
+  @apply left-auto right-0 flex w-90 max-w-[calc(100vw-2rem)] flex-col gap-0.5 rounded-sk-lg p-1.5;
+}
+[data-sk='item-view-selector'] [data-part='menu-title'] {
+  color: var(--sk-item-view-selector-muted);
+  @apply px-2.5 pb-1 pt-2 text-sk-xs font-bold uppercase tracking-wider;
+}
+[data-sk='item-view-selector'] [data-sk='menu'] [data-part='item'] {
+  @apply min-h-12 w-full items-center gap-3 rounded-sk-md px-2.5 py-2 text-left;
+}
+[data-sk='item-view-selector'] [data-sk='menu'] [data-part='item'][aria-checked='true'] {
+  background-color: color-mix(in srgb, var(--sk-item-view-selector-active) 10%, transparent);
+}
+[data-sk='item-view-selector'] [data-part='item-icon'] {
+  border: var(--border-sk-width, 1px) solid var(--sk-item-view-selector-border);
+  @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-sk-md bg-sk-surface-2;
+}
+[data-sk='item-view-selector'] [data-part='item-text'] {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+[data-sk='item-view-selector'] [data-part='item-name'] {
+  @apply text-sk-sm font-bold;
+}
+[data-sk='item-view-selector'] [data-part='item-help'] {
+  color: var(--sk-item-view-selector-muted);
+  @apply text-sk-xs leading-snug;
+}
+[data-sk='item-view-selector'] [data-part='item-check'] {
+  color: var(--sk-item-view-selector-active);
+  @apply shrink-0;
+}
+[data-sk='item-view-selector'] [data-part='menu-note'] {
+  color: var(--sk-item-view-selector-muted);
+  border-top: var(--border-sk-width, 1px) solid var(--sk-item-view-selector-border);
+  @apply mt-1 px-2.5 pb-1 pt-2 text-sk-xs leading-snug;
+}

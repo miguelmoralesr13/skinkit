@@ -98,7 +98,7 @@ function MenuContent({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
   // Al abrir, foco al primer ítem.
   useEffect(() => {
     if (!ctx.open) return
-    const first = contentRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')
+    const first = contentRef.current?.querySelector<HTMLElement>('[role^="menuitem"]:not([disabled])')
     first?.focus()
   }, [ctx.open])
 
@@ -106,7 +106,7 @@ function MenuContent({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(
-      contentRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [],
+      contentRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled])') ?? [],
     )
     if (items.length === 0) return
     const i = items.indexOf(document.activeElement as HTMLElement)

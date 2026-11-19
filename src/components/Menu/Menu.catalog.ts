@@ -32,5 +32,6 @@ export const menuSpec: ComponentSpec = {
   a11y: [
     'trigger con aria-haspopup=menu / aria-expanded; content role=menu; items role=menuitem.',
     'Al abrir, el foco va al primer ítem; ↑↓ Home End navegan; Esc cierra.',
+    'Un ítem puede cambiar su role a menuitemradio / menuitemcheckbox (con aria-checked): la navegación por teclado también los recorre.',
   ],
 }

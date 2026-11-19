@@ -124,6 +124,9 @@ import { heatmapSpec } from '../components/Heatmap/Heatmap.catalog'
 import { scheduleGridSpec } from '../components/ScheduleGrid/ScheduleGrid.catalog'
 import { sortableListSpec } from '../components/SortableList/SortableList.catalog'
 import { locationPickerSpec } from '../components/LocationPicker/LocationPicker.catalog'
+import { itemCollectionSpec } from '../components/ItemCollection/ItemCollection.catalog'
+import { itemViewSelectorSpec } from '../components/ItemCollection/ItemViewSelector.catalog'
+import { itemDetailSpec } from '../components/ItemCollection/ItemDetail.catalog'
 
 export const COMPONENT_CATALOG: ComponentSpec[] = [
   buttonSpec,
@@ -241,6 +244,9 @@ export const COMPONENT_CATALOG: ComponentSpec[] = [
   scheduleGridSpec,
   sortableListSpec,
   locationPickerSpec,
+  itemCollectionSpec,
+  itemViewSelectorSpec,
+  itemDetailSpec,
 ]
 
 /** Busca el spec de un componente por su nombre de import. */
