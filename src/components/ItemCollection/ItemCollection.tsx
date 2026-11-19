@@ -68,7 +68,7 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
   /** Textos propios de esta instancia (pisan al diccionario y a `SkinkitProvider messages`). */
   texts?: Partial<ItemCollectionTexts>
   /**
-   * Tocar, el «+», deslizar a la derecha o «Agregar» del detalle. `quantity` es cuántas unidades suma: `1` casi
+   * Tocar, el «+» o deslizar a la derecha. `quantity` es cuántas unidades suma: `1` casi
    * siempre; un deslizamiento largo sobre un elemento con `directActivation` suma varias (`swipeQuantity`).
    */
   onActivate: (item: T, quantity?: number) => void
@@ -77,11 +77,11 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
    * un deslizamiento largo quita varias, sin pasar de las que ya hay (`item.count`).
    */
   onDecrement: (item: T, quantity?: number) => void
-  /** Se abrió el detalle de un elemento, o se pasó a otro con ‹ › (aviso; el detalle lo pinta este componente). */
+  /** Se mostró la previa de un elemento (aviso; la previa la pinta este componente y se quita sola al soltar). */
   onDetailOpen?: (item: T) => void
-  /** Contenido propio (filas de datos) que va en el detalle, bajo el valor. */
+  /** Contenido propio (filas de datos) de la previa, bajo el valor. Solo para leer: la previa no recibe toques. */
   renderDetail?: (item: T) => ReactNode
-  /** Párrafo opcional del detalle; sin texto no se pinta. */
+  /** Párrafo opcional de la previa; sin texto no se pinta. */
   getDescription?: (item: T) => string | null | undefined
   /** Solo lectura (sin permiso para modificar): se ve todo, pero activar/quitar no llaman a los callbacks y avisan. */
   readOnly?: boolean
@@ -104,9 +104,15 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
 
 /**
  * ItemCollection headless — listado de elementos con siete modos de vista (cards, list, list-image, image-grid,
- * named-grid, dense y large), selector «Vista», detalle al mantener presionado (o clic derecho) y deslizar para
- * sumar o restar. Genérico: no sabe de qué son los elementos ni de permisos; recibe `ItemCollectionItem` ya
+ * named-grid, dense y large), selector «Vista», previa flotante mientras se mantiene presionado un elemento (o el
+ * botón derecho del ratón) y deslizar para sumar o restar. Genérico: no sabe de qué son los elementos ni de permisos; recibe `ItemCollectionItem` ya
  * listos, los textos por `texts`/`messages` y avisa por callbacks.
+ *
+ * La previa (`ItemDetail`) NO es un modal: aparece al mantener ~450 ms (con dedo, lápiz o ratón) o al presionar el
+ * botón derecho, se ve mientras sigue presionado y se quita al soltar o cancelar (también si el dedo arrastra de
+ * lado). No tiene botones, ni fondo oscuro, ni toma el foco: el elemento conserva el gesto. Agregar es tocar,
+ * deslizar o el «+»; con teclado, Enter o Espacio sobre el elemento, y la tecla de menú o Shift+F10 muestra la
+ * previa hasta pulsar otra tecla o perder el foco.
  *
  * Estados: cargando (`items === undefined`, esqueleto con la forma del modo), vacío (`empty`), error (`error` +
  * `onRetry`), sin conexión (`offline`) y solo lectura (`readOnly`, con aviso y sin llamar a los callbacks).
@@ -162,7 +168,8 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
 ) {
   const t = useItemCollectionTexts(textOverrides)
   const [mode, setMode] = useControllable<ItemViewMode>(modeProp, defaultMode, onModeChange)
-  const [detailId, setDetailId] = useState<string | null>(null)
+  /** Elemento cuya previa se ve ahora (mientras dure el gesto). */
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   /** Deslizamiento en curso (lo que muestra la insignia del elemento). */
   const [swipeLive, setSwipeLive] = useState<{ id: string; direction: 1 | -1; quantity: number } | null>(null)
@@ -210,10 +217,11 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
   }
   const gesturesOf = useItemGestures({
     onHold: (id) => {
-      setDetailId(id)
+      setPreviewId(id)
       const i = find(id)
       if (i) onDetailOpen?.(i)
     },
+    onHoldEnd: (id) => setPreviewId((actual) => (actual === id ? null : actual)),
     onSwipe: (id, direction, quantity) => {
       const i = find(id)
       if (!i) return
@@ -249,7 +257,6 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
     onSwipeOffset: (id, dx) => {
       if (!readOnly) setOffset(id, dx)
     },
-    swipe: detailId === null,
   })
 
   if (items !== undefined && items.length === 0 && !error) {
@@ -264,7 +271,7 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
 
   const columns = itemViewColumns(mode, width)
   const rows = isRowMode(mode) && mode !== 'large'
-  const current = detailId === null ? undefined : find(detailId)
+  const current = previewId === null ? undefined : find(previewId)
   const gridStyle = { '--sk-item-collection-columns': columns } as CSSProperties
   const failed = Boolean(error)
 
@@ -359,26 +366,7 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
       ) : null}
 
       {current ? (
-        <ItemDetail
-          items={list}
-          activeId={current.id}
-          texts={textOverrides}
-          readOnly={readOnly}
-          description={getDescription?.(current) ?? null}
-          renderDetail={renderDetail}
-          onChange={(id) => {
-            setDetailId(id)
-            const i = find(id)
-            if (i) onDetailOpen?.(i)
-          }}
-          onClose={() => setDetailId(null)}
-          onActivate={(i) => {
-            // Lo que abre una captura o una tabla antes de agregar cierra el detalle para no taparla.
-            if (i.directActivation === false) setDetailId(null)
-            activate(i)
-          }}
-          onDecrement={decrement}
-        />
+        <ItemDetail item={current} description={getDescription?.(current) ?? null} renderDetail={renderDetail} />
       ) : null}
     </section>
   )

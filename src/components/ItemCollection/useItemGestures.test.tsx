@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 import '../../test/dom'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { click, esperar, evento, limpiar, montar, pointer } from '../../test/montar'
+import { act } from 'react'
+import { click, esperar, evento, limpiar, montar, pointer, tecla } from '../../test/montar'
 import { useItemGestures } from './useItemGestures'
 import { HOLD_MS } from './viewModes'
 
@@ -9,6 +10,7 @@ afterEach(limpiar)
 
 function Banco({
   onHold,
+  onHoldEnd,
   onSwipe,
   onClic,
   onProgress,
@@ -16,13 +18,14 @@ function Banco({
   swipe = true,
 }: {
   onHold: (id: string) => void
+  onHoldEnd?: (id: string) => void
   onSwipe: (id: string, d: 1 | -1, n: number) => void
   onClic: () => void
   onProgress?: (id: string, d: 1 | -1 | 0, n: number) => void
   onOffset?: (id: string, dx: number) => void
   swipe?: boolean
 }) {
-  const gesturesOf = useItemGestures({ onHold, onSwipe, onSwipeProgress: onProgress, onSwipeOffset: onOffset, swipe })
+  const gesturesOf = useItemGestures({ onHold, onHoldEnd, onSwipe, onSwipeProgress: onProgress, onSwipeOffset: onOffset, swipe })
   return (
     <button type="button" onClick={onClic} {...gesturesOf('a')}>
       elemento
@@ -32,14 +35,15 @@ function Banco({
 
 const montarBanco = (swipe = true) => {
   const onHold = mock(() => {})
+  const onHoldEnd = mock(() => {})
   const onSwipe = mock(() => {})
   const onClic = mock(() => {})
   const onProgress = mock(() => {})
   const onOffset = mock(() => {})
   const host = montar(
-    <Banco onHold={onHold} onSwipe={onSwipe} onClic={onClic} onProgress={onProgress} onOffset={onOffset} swipe={swipe} />,
+    <Banco onHold={onHold} onHoldEnd={onHoldEnd} onSwipe={onSwipe} onClic={onClic} onProgress={onProgress} onOffset={onOffset} swipe={swipe} />,
   )
-  return { boton: host.querySelector('button')!, onHold, onSwipe, onClic, onProgress, onOffset }
+  return { boton: host.querySelector('button')!, onHold, onHoldEnd, onSwipe, onClic, onProgress, onOffset }
 }
 const mover = (el: Element, x: number, y = 0, tipo = 'touch') =>
   pointer(el, 'pointermove', { pointerType: tipo, clientX: x, clientY: y })
@@ -101,6 +105,91 @@ describe('gestos de un elemento · mantener', () => {
     await esperar(HOLD_MS + 60)
     evento(boton, 'contextmenu', { button: 2 })
     expect(onHold).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('gestos de un elemento · previa (onHold / onHoldEnd)', () => {
+  test('mantener avisa onHold y soltar avisa onHoldEnd una sola vez', async () => {
+    const { boton, onHold, onHoldEnd } = montarBanco()
+    abajo(boton, 10, 10)
+    await esperar(HOLD_MS + 60)
+    expect(onHold).toHaveBeenCalledTimes(1)
+    expect(onHoldEnd).not.toHaveBeenCalled()
+    arriba(boton, 10, 10)
+    pointer(boton, 'pointercancel')
+    expect(onHoldEnd).toHaveBeenCalledTimes(1)
+    expect(onHoldEnd).toHaveBeenCalledWith('a')
+  })
+
+  test('cancelar el gesto con la previa a la vista la quita', async () => {
+    const { boton, onHoldEnd } = montarBanco()
+    abajo(boton, 10, 10)
+    await esperar(HOLD_MS + 60)
+    pointer(boton, 'pointercancel')
+    expect(onHoldEnd).toHaveBeenCalledTimes(1)
+  })
+
+  test('sin previa (soltó antes de tiempo) no hay onHoldEnd', async () => {
+    const { boton, onHold, onHoldEnd } = montarBanco()
+    abajo(boton, 10, 10)
+    arriba(boton, 10, 10)
+    pointer(boton, 'pointercancel')
+    await esperar(HOLD_MS + 60)
+    expect(onHold).not.toHaveBeenCalled()
+    expect(onHoldEnd).not.toHaveBeenCalled()
+  })
+
+  test('botón derecho: onHold al presionar, onHoldEnd al soltar y sin click que tragar', () => {
+    const { boton, onHold, onHoldEnd, onClic } = montarBanco()
+    pointer(boton, 'pointerdown', { pointerType: 'mouse', button: 2 })
+    expect(onHold).toHaveBeenCalledWith('a')
+    const menu = evento(boton, 'contextmenu', { button: 2 })
+    expect(menu.defaultPrevented).toBe(true)
+    expect(onHold).toHaveBeenCalledTimes(1)
+    pointer(boton, 'pointerup', { pointerType: 'mouse', button: 2 })
+    expect(onHoldEnd).toHaveBeenCalledWith('a')
+    click(boton)
+    expect(onClic).toHaveBeenCalledTimes(1)
+  })
+
+  test('el botón central del ratón no es un gesto', async () => {
+    const { boton, onHold } = montarBanco()
+    pointer(boton, 'pointerdown', { pointerType: 'mouse', button: 1 })
+    await esperar(HOLD_MS + 60)
+    expect(onHold).not.toHaveBeenCalled()
+  })
+
+  test('menú contextual sin puntero (teclado): onHold y se quita con otra tecla o al perder el foco', () => {
+    const { boton, onHold, onHoldEnd } = montarBanco()
+    evento(boton, 'contextmenu', { button: 0 })
+    expect(onHold).toHaveBeenCalledTimes(1)
+    tecla(boton, 'ContextMenu', { repeat: true })
+    expect(onHoldEnd).not.toHaveBeenCalled()
+    tecla(boton, 'Escape')
+    expect(onHoldEnd).toHaveBeenCalledTimes(1)
+    evento(boton, 'contextmenu', { button: 0 })
+    act(() => {
+      boton.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    expect(onHoldEnd).toHaveBeenCalledTimes(2)
+    // Ya quitada: otra tecla no avisa dos veces.
+    tecla(boton, 'a')
+    expect(onHoldEnd).toHaveBeenCalledTimes(2)
+  })
+
+  test('con la previa a la vista, un arrastre de lado con dedo la quita y soltar no suma ni cuenta como toque', async () => {
+    const { boton, onHoldEnd, onSwipe, onClic } = montarBanco()
+    abajo(boton, 10, 10)
+    await esperar(HOLD_MS + 60)
+    mover(boton, 20, 10)
+    expect(onHoldEnd).not.toHaveBeenCalled() // un temblor no cuenta
+    mover(boton, 90, 10)
+    expect(onHoldEnd).toHaveBeenCalledTimes(1)
+    arriba(boton, 90, 10)
+    click(boton)
+    expect(onHoldEnd).toHaveBeenCalledTimes(1)
+    expect(onSwipe).not.toHaveBeenCalled()
+    expect(onClic).not.toHaveBeenCalled()
   })
 })
 

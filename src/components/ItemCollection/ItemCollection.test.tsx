@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 import '../../test/dom'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { createRef } from 'react'
+import { readFileSync } from 'node:fs'
+import { createRef, act } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SkinkitProvider } from '../../provider/SkinkitProvider'
 import { click, esperar, evento, limpiar, montar, pointer, rerender, tecla } from '../../test/montar'
@@ -11,7 +12,7 @@ import { HOLD_MS, ITEM_VIEW_MODES, type ItemViewMode } from './viewModes'
 
 afterEach(limpiar)
 
-const texts = { label: 'Cosas', viewMenuNote: 'Se guarda aquí', detailAdd: 'Agregar al carrito', showMore: 'Ver más cosas' }
+const texts = { label: 'Cosas', viewMenuNote: 'Se guarda aquí', add: 'Agregar al carrito', showMore: 'Ver más cosas' }
 
 const PAN: ItemCollectionItem = {
   id: 'pan',
@@ -74,7 +75,7 @@ const porAria = (raiz: ParentNode, nombre: string) =>
   Array.from(raiz.querySelectorAll<HTMLElement>('button, [role]')).filter((e) => e.getAttribute('aria-label') === nombre)
 const texto = (raiz: ParentNode, t: string) =>
   Array.from(raiz.querySelectorAll<HTMLElement>('*')).find((e) => e.children.length === 0 && e.textContent === t)
-const dialogo = () => document.querySelector<HTMLElement>('[role="dialog"]')
+const previa = () => document.querySelector<HTMLElement>('[data-sk="item-detail"] [data-part="panel"]')
 const tocar = (e: Element, tipo: string, x0: number, x1: number) => {
   pointer(e, 'pointerdown', { pointerType: tipo, clientX: x0, clientY: 0 })
   pointer(e, 'pointerup', { pointerType: tipo, clientX: x1, clientY: 0 })
@@ -235,97 +236,177 @@ describe('ItemCollection · selector de vista', () => {
   })
 })
 
-describe('ItemCollection · detalle al mantener presionado', () => {
-  test('mantener abre el detalle con su contenido y NO activa nada', async () => {
+describe('ItemCollection · previa al mantener presionado', () => {
+  const abajo = (e: Element, tipo = 'mouse', init: Record<string, number> = {}) =>
+    pointer(e, 'pointerdown', { pointerType: tipo, ...init })
+  const arriba = (e: Element, tipo = 'mouse', init: Record<string, number> = {}) =>
+    pointer(e, 'pointerup', { pointerType: tipo, ...init })
+
+  test('aparece al mantener con su contenido, NO activa nada y desaparece al soltar', async () => {
     const onDetailOpen = mock(() => {})
     const { onActivate, onDecrement } = montarLista({ mode: 'image-grid', onDetailOpen })
-    pointer(el('jamon'), 'pointerdown', { pointerType: 'mouse' })
+    expect(previa()).toBeNull()
+    abajo(el('jamon'))
+    expect(previa()).toBeNull()
     await esperar(HOLD_MS + 80)
-    pointer(el('jamon'), 'pointerup', { pointerType: 'mouse' })
-    click(el('jamon'))
-    const d = dialogo()!
-    expect(d).toBeTruthy()
-    expect(texto(d, 'datos de Jamón') ?? d.textContent!.includes('datos de Jamón')).toBeTruthy()
-    expect(texto(d, '$145.00')).toBeTruthy()
+    const p = previa()!
+    expect(p).toBeTruthy()
+    expect(p.closest('[data-sk="item-detail"]')!.getAttribute('data-item-id')).toBe('jamon')
+    expect(p.textContent).toContain('Jamón')
+    expect(p.textContent).toContain('$145.00')
+    expect(p.textContent).toContain('KILO')
+    expect(p.textContent).toContain('datos de Jamón')
+    expect(onDetailOpen).toHaveBeenCalledTimes(1)
     expect(onDetailOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }))
+    arriba(el('jamon'))
+    expect(previa()).toBeNull()
+    // El click que el navegador manda al soltar tras mantener no cuenta como toque.
+    click(el('jamon'))
     expect(onActivate).not.toHaveBeenCalled()
     expect(onDecrement).not.toHaveBeenCalled()
   })
 
-  test('clic derecho también lo abre, y ‹ › recorren la lista con vuelta', () => {
-    montarLista()
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    const d = dialogo()!
-    expect(texto(d, '1 de 4')).toBeTruthy()
-    click(porAria(d, 'Siguiente')[0]!)
-    expect(d.textContent).toContain('datos de Jamón')
-    click(porAria(d, 'Anterior')[0]!)
-    click(porAria(d, 'Anterior')[0]!)
-    expect(d.textContent).toContain('datos de Leche')
-    expect(texto(d, '4 de 4')).toBeTruthy()
+  test('con dedo: se ve mientras sigue presionado y se quita al soltar o al cancelarse el gesto', async () => {
+    montarLista({ mode: 'list' })
+    abajo(el('pan'), 'touch')
+    await esperar(HOLD_MS + 80)
+    expect(previa()).toBeTruthy()
+    arriba(el('pan'), 'touch')
+    expect(previa()).toBeNull()
+    abajo(el('pan'), 'touch')
+    await esperar(HOLD_MS + 80)
+    expect(previa()).toBeTruthy()
+    pointer(el('pan'), 'pointercancel', { pointerType: 'touch' })
+    expect(previa()).toBeNull()
   })
 
-  test('las flechas del teclado y deslizar la imagen también cambian de elemento', () => {
-    montarLista()
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    const d = dialogo()!
-    const cuerpo = d.querySelector('[data-sk="item-detail"]')!
-    tecla(cuerpo, 'ArrowRight')
-    expect(cuerpo.getAttribute('data-item-id')).toBe('jamon')
-    tecla(cuerpo, 'ArrowLeft')
-    expect(cuerpo.getAttribute('data-item-id')).toBe('pan')
-    const media = d.querySelector('[data-part="media"]')!
-    // Deslizar la imagen a la derecha va al anterior (con vuelta); a la izquierda, al siguiente. Solo touch/pen.
-    pointer(media, 'pointerdown', { pointerType: 'touch', clientX: 0 })
-    pointer(media, 'pointerup', { pointerType: 'touch', clientX: 80 })
-    expect(cuerpo.getAttribute('data-item-id')).toBe('niv')
-    pointer(media, 'pointerdown', { pointerType: 'mouse', clientX: 0 })
-    pointer(media, 'pointerup', { pointerType: 'mouse', clientX: 80 })
-    expect(cuerpo.getAttribute('data-item-id')).toBe('niv')
+  test('soltar antes de tiempo es un toque normal: no hay previa y activa', async () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    abajo(el('pan'), 'touch')
+    await esperar(150)
+    arriba(el('pan'), 'touch')
+    click(el('pan'))
+    expect(previa()).toBeNull()
+    expect(onActivate).toHaveBeenCalledTimes(1)
   })
 
-  test('«Agregar» activa el elemento abierto; con unidades hay − N + y Listo', () => {
-    const { onActivate, onDecrement } = montarLista()
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    let d = dialogo()!
-    click(d.querySelector('[data-part="add"]')!)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }), 1)
-    // El detalle de Pan (directo) sigue abierto tras agregar.
-    expect(dialogo()).toBeTruthy()
-    for (let i = 0; i < 3; i++) click(porAria(d, 'Siguiente')[0]!)
-    d = dialogo()!
-    expect(d.querySelector('[role="status"][aria-label="Cantidad de Leche: 2"]')).toBeTruthy()
-    click(porAria(d, 'Quitar uno a Leche')[0]!)
-    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }), 1)
-    click(d.querySelector('[data-part="done"]')!)
-    expect(dialogo()).toBeNull()
+  test('un arrastre horizontal antes de tiempo la cancela; con la previa a la vista, también la quita', async () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    abajo(el('pan'), 'touch', { clientX: 0 })
+    pointer(el('pan'), 'pointermove', { pointerType: 'touch', clientX: 50 })
+    await esperar(HOLD_MS + 80)
+    expect(previa()).toBeNull()
+    arriba(el('pan'), 'touch', { clientX: 50 })
+    expect(onActivate).toHaveBeenCalledTimes(1) // es un deslizar, no una previa
+    // Ya a la vista: el dedo arrastra de lado y la previa se va; soltar entonces no suma ni cuenta como toque.
+    abajo(el('jamon'), 'touch', { clientX: 0 })
+    await esperar(HOLD_MS + 80)
+    expect(previa()).toBeTruthy()
+    pointer(el('jamon'), 'pointermove', { pointerType: 'touch', clientX: 90 })
+    expect(previa()).toBeNull()
+    arriba(el('jamon'), 'touch', { clientX: 90 })
+    click(el('jamon'))
+    expect(onActivate).toHaveBeenCalledTimes(1)
   })
 
-  test('un elemento que pide algo antes (kilo) cierra el detalle para no taparlo', () => {
+  test('clic derecho: se ve mientras dura y se quita al soltar; el menú del navegador se suprime', () => {
     const { onActivate } = montarLista()
-    evento(el('jamon'), 'contextmenu', { button: 2 })
-    click(dialogo()!.querySelector('[data-part="add"]')!)
+    abajo(el('pan'), 'mouse', { button: 2 })
+    expect(previa()!.closest('[data-sk="item-detail"]')!.getAttribute('data-item-id')).toBe('pan')
+    const menu = evento(el('pan'), 'contextmenu', { button: 2 })
+    expect(menu.defaultPrevented).toBe(true)
+    expect(previa()).toBeTruthy()
+    arriba(el('pan'), 'mouse', { button: 2 })
+    expect(previa()).toBeNull()
+    // Sistemas que mandan el contextmenu DESPUÉS de soltar no la dejan pegada.
+    const tarde = evento(el('pan'), 'contextmenu', { button: 2 })
+    expect(tarde.defaultPrevented).toBe(true)
+    expect(previa()).toBeNull()
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  test('teclado: la tecla de menú la muestra y otra tecla, Esc o perder el foco la quitan', () => {
+    const { onActivate } = montarLista()
+    evento(el('pan'), 'contextmenu', { button: 0 })
+    expect(previa()).toBeTruthy()
+    tecla(el('pan'), 'Escape')
+    expect(previa()).toBeNull()
+    evento(el('jamon'), 'contextmenu', { button: 0 })
+    expect(previa()!.closest('[data-sk="item-detail"]')!.getAttribute('data-item-id')).toBe('jamon')
+    act(() => {
+      el('jamon').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    expect(previa()).toBeNull()
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  test('NO es un modal: sin diálogo, sin fondo oscuro, sin botones ni foco atrapado, pointer-events: none', async () => {
+    montarLista({ mode: 'cards' })
+    abajo(el('pan'))
+    await esperar(HOLD_MS + 80)
+    const raiz = document.querySelector<HTMLElement>('[data-sk="item-detail"]')!
+    expect(raiz.parentElement!.parentElement).toBe(document.body)
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector('[aria-modal]')).toBeNull()
+    expect(raiz.querySelector('[data-part="overlay"]')).toBeNull()
+    expect(raiz.querySelector('button, a, input, [tabindex], [role="button"]')).toBeNull()
+    for (const parte of ['previous', 'next', 'position', 'add', 'actions', 'stepper', 'done'])
+      expect(raiz.querySelector(`[data-part="${parte}"]`)).toBeNull()
+    expect(previa()!.getAttribute('role')).toBe('tooltip')
+    expect(previa()!.hasAttribute('aria-modal')).toBe(false)
+    arriba(el('pan'))
+  })
+
+  test('no bloquea lo de abajo: el elemento conserva el gesto y puede seguir tocándose otro', async () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    abajo(el('pan'))
+    await esperar(HOLD_MS + 80)
+    expect(previa()).toBeTruthy()
+    // La capa no recibe eventos (el CSS lo dice con pointer-events: none) y el botón de abajo sigue vivo.
+    expect(document.activeElement?.closest('[data-sk="item-detail"]')).toBeNull()
+    arriba(el('pan'))
+    expect(previa()).toBeNull()
+    // Pasado el instante en que el navegador manda el click de «soltar», tocar otro elemento activa normal.
+    await esperar(450)
+    click(el('jamon'))
     expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }), 1)
-    expect(dialogo()).toBeNull()
   })
 
-  test('la descripción opcional solo se pinta si trae texto', () => {
+  test('el CSS de la previa no recibe eventos y no pinta fondo oscuro', () => {
+    const css = readFileSync(new URL('../../styles/components/item-detail.css', import.meta.url), 'utf8')
+    const raiz = css.slice(css.indexOf("[data-sk='item-detail'] {"), css.indexOf("[data-part='panel']"))
+    expect(raiz).toContain('pointer-events: none')
+    expect(raiz).not.toMatch(/background/)
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+  })
+
+  test('la descripción opcional solo se pinta si trae texto', async () => {
     montarLista({ getDescription: (i) => (i.id === 'pan' ? 'Pan de caja.' : null) })
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    expect(dialogo()!.querySelector('[data-part="description"]')!.textContent).toBe('Pan de caja.')
-    limpiar()
-    montarLista({ getDescription: () => null })
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    expect(dialogo()!.querySelector('[data-part="description"]')).toBeNull()
+    abajo(el('pan'))
+    await esperar(HOLD_MS + 80)
+    expect(previa()!.querySelector('[data-part="description"]')!.textContent).toBe('Pan de caja.')
+    arriba(el('pan'))
+    abajo(el('jamon'))
+    await esperar(HOLD_MS + 80)
+    expect(previa()!.querySelector('[data-part="description"]')).toBeNull()
+    arriba(el('jamon'))
   })
 
-  test('el título del diálogo es su nombre accesible y ✕ cierra', () => {
+  test('en solo lectura la previa también se ve (es solo mirar)', () => {
+    const { onActivate } = montarLista({ readOnly: true })
+    abajo(el('pan'), 'mouse', { button: 2 })
+    expect(previa()).toBeTruthy()
+    arriba(el('pan'), 'mouse', { button: 2 })
+    expect(previa()).toBeNull()
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  test('al desmontar el listado con la previa a la vista, no queda nada en el body', () => {
     montarLista()
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    const d = dialogo()!
-    expect(d.getAttribute('aria-labelledby')).toBe(d.querySelector('[data-part="title"]')!.id)
-    click(porAria(d, 'Cerrar detalle')[0]!)
-    expect(dialogo()).toBeNull()
+    abajo(el('pan'), 'mouse', { button: 2 })
+    expect(previa()).toBeTruthy()
+    limpiar()
+    expect(document.querySelector('[data-sk="item-detail"]')).toBeNull()
   })
 })
 
@@ -368,13 +449,6 @@ describe('ItemCollection · deslizar', () => {
     expect(onActivate).toHaveBeenCalledTimes(1)
     click(el('pan'))
     expect(onActivate).toHaveBeenCalledTimes(2)
-  })
-
-  test('con el detalle abierto no se desliza', () => {
-    const { onActivate } = montarLista({ mode: 'list' })
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    tocar(el('jamon'), 'touch', 0, 90)
-    expect(onActivate).not.toHaveBeenCalled()
   })
 })
 
@@ -573,11 +647,10 @@ describe('ItemCollection · solo lectura (sin permiso para modificar)', () => {
     tocar(el('pan'), 'touch', 0, 80)
     expect(onActivate).not.toHaveBeenCalled()
     expect(onDecrement).not.toHaveBeenCalled()
-    // El selector de vista y el detalle siguen funcionando.
-    evento(el('pan'), 'contextmenu', { button: 2 })
-    const d = dialogo()!
-    expect(texto(d, 'No tienes permiso para modificar.')).toBeTruthy()
-    expect(d.querySelector<HTMLButtonElement>('[data-part="add"]')!.disabled).toBe(true)
+    // La previa sigue funcionando: es solo mirar.
+    pointer(el('pan'), 'pointerdown', { pointerType: 'mouse', button: 2 })
+    expect(previa()).toBeTruthy()
+    pointer(el('pan'), 'pointerup', { pointerType: 'mouse', button: 2 })
   })
 })
 

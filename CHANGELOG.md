@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.12.0
+
+Versión menor con un **cambio de API en `ItemCollection` / `ItemDetail`** (el componente es de 0.10, aún en uso temprano): el detalle deja de ser un modal y pasa a ser **solo una previa flotante**.
+
+### Previa, no modal
+- Al mantener presionado un elemento (~450 ms, con dedo, lápiz o ratón) o al presionar el botón derecho del ratón aparece una previa centrada en el viewport con la foto, el título, el valor, el badge, la descripción y el `renderDetail` de quien usa la librería. **Se ve mientras el dedo o el botón siguen presionados y se quita al soltar** (o al cancelarse el gesto, o si el dedo arrastra de lado). Un arrastre horizontal antes de los 450 ms ya cancelaba el «mantener»; ahora, con la previa a la vista, también la quita (el recorrido no suma ni cuenta como toque).
+- Sin fondo oscuro, sin foco atrapado y sin botones (ni «Agregar», ni ‹ ›, ni ✕, ni − N + ni «Listo»). `pointer-events: none` en la capa: el gesto sigue siendo del elemento. `role="tooltip"` (ya no `dialog` / `aria-modal`). Portal a `<body>` dentro de su propia raíz `[data-skinkit-root]` (hereda claro/oscuro como los demás overlays). Solo tokens de skinkit.
+- Clic derecho: la previa sale al presionar y se quita al soltar; el menú contextual del navegador se suprime solo sobre el elemento. Con ratón la previa mantiene el puntero capturado, así que soltar siempre llega aunque el cursor se salga del elemento.
+- Teclado (decisión mínima): agregar sigue siendo Enter / Espacio sobre el elemento (el botón). La tecla de menú o Shift+F10 muestra la previa y se quita con otra tecla, Esc o al perder el foco. No se usa «mantener Enter»: chocaría con el clic que activa.
+
+### Cambios de API (rompen)
+- `ItemDetail` ya no es un diálogo: sus props son solo `item`, `description?` y `renderDetail?`. Se quitan `items`, `activeId`, `onChange`, `onClose`, `onActivate`, `onDecrement`, `readOnly`, `texts` y toda la navegación ‹ ›. Montarlo la muestra; desmontarlo la quita.
+- Partes del contrato que desaparecen: `previous`, `next`, `position`, `add`, `actions`, `stepper`, `decrement`, `count`, `increment`, `done`, `read-only`. Nuevas: `panel` (la tarjeta, `role=tooltip`) y `title`.
+- Textos que se quitan del diccionario `itemCollection` (es/en y `SkinkitProvider messages`): `detailClose`, `detailPrevious`, `detailNext`, `detailPosition`, `detailAdd`, `detailDone`, `detailReadOnly`. Quien los pase en `texts` debe quitarlos (error de tipos). Siguen: `add` (botón del modo `large`), `increment`, `decrement`, `countLabel`, `readOnly` y los demás.
+- `ItemCollection`: `onDetailOpen(item)` ahora avisa que se **mostró la previa** (ya no hay «se pasó a otro con ‹ ›»). `renderDetail` y `getDescription` siguen, para leer: no pongas botones ahí. Con la previa a la vista ya no se apaga el deslizar de otros elementos (no hay modal que lo tape).
+- `useItemGestures`: opción nueva `onHoldEnd(id)` (siempre sigue a un `onHold`: soltar, cancelar, arrastre de lado, otra tecla o perder el foco). `onHold` ahora también se llama al presionar el botón derecho (antes, al soltarlo vía `contextmenu`). `ItemGestureProps` suma `onKeyDown` y `onBlur`; si armas tu propio listado, pégalos junto a los demás. El botón central del ratón no es un gesto.
+- Sin cambios: `onActivate(item, quantity?)`, `onDecrement(item, quantity?)`, deslizar varios con insignia y aviso en vivo (0.11.0), `directActivation`, los siete modos y los estados.
+
 ## 0.11.0
 
 Versión menor, aditiva y compatible: en `ItemCollection`, deslizar un elemento puede sumar o restar **varias unidades** según la distancia, con indicador en vivo.

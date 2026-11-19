@@ -75,7 +75,7 @@ export interface SkinkitMessages {
     pip: string
     exitPip: string
   }
-  /** ItemCollection, ItemViewSelector e ItemDetail (listado con modos de vista). Plano a propósito: se pisa por clave. */
+  /** ItemCollection e ItemViewSelector (listado con modos de vista; la previa ItemDetail no lleva textos). Plano a propósito: se pisa por clave. */
   itemCollection: {
     label: string
     viewButton: string
@@ -111,13 +111,6 @@ export interface SkinkitMessages {
     noticeDecrement: string
     readOnly: string
     closeHelp: string
-    detailClose: string
-    detailPrevious: string
-    detailNext: string
-    detailPosition: string
-    detailAdd: string
-    detailDone: string
-    detailReadOnly: string
   }
   multiSelect: { empty: string; remove: string }
   numberInput: { increment: string; decrement: string }

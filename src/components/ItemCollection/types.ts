@@ -25,7 +25,7 @@ export interface ItemCollectionItem {
   count?: number
   /**
    * `true` si activar el elemento suma una unidad sin pedir nada más (habilita el aviso «+1» al deslizar);
-   * `false` si abre algo antes (cuánto, variantes…): el detalle se cierra para no taparlo y no hay «+1» que avisar.
+   * `false` si abre algo antes (cuánto, variantes…): no hay «+1» que avisar.
    */
   directActivation?: boolean
 }

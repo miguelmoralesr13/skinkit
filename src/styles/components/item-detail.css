@@ -1,40 +1,32 @@
 /* ── ItemDetail ─────────────────────────────────────────────── */
-/* Vive dentro de un Dialog (portal): imagen a la izquierda en pantallas anchas y arriba en las angostas.
-   Los estilos de thumb/value/badge salen de item-collection.css (selector :is). */
+/* Previa flotante (portal a <body>): una capa fija transparente (sin fondo oscuro) con la tarjeta al centro.
+   No recibe eventos: el gesto sigue siendo del elemento de abajo. Imagen arriba en pantallas angostas y a la
+   izquierda en las anchas. Los estilos de thumb/value/badge salen de item-collection.css (selector :is). */
 [data-sk='item-detail'] {
-  @apply flex flex-col gap-4 sm:flex-row;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  @apply fixed inset-0 z-[1000] flex items-center justify-center p-4;
+}
+[data-sk='item-detail'] [data-part='panel'] {
+  background-color: var(--sk-item-collection-surface);
+  color: var(--color-sk-text);
+  border: var(--border-sk-width, 1px) solid var(--sk-item-collection-border);
+  box-shadow: light-dark(0 12px 48px rgba(0, 0, 0, 0.25), 0 12px 48px rgba(0, 0, 0, 0.55));
+  @apply flex max-h-full w-full max-w-sm flex-col gap-4 overflow-hidden rounded-sk-lg p-4 sm:w-auto sm:min-w-sm sm:max-w-xl sm:flex-row;
 }
 [data-sk='item-detail'] [data-part='media'] {
-  touch-action: pan-y;
-  @apply relative h-55 w-full shrink-0 overflow-hidden rounded-sk-lg sm:w-55;
+  @apply relative h-44 w-full shrink-0 overflow-hidden rounded-sk-md sm:h-55 sm:w-55;
 }
 [data-sk='item-detail'] [data-part='thumb'] {
   @apply absolute inset-0 h-full w-full text-7xl;
 }
-[data-sk='item-detail'] [data-part='previous'],
-[data-sk='item-detail'] [data-part='next'] {
-  appearance: none;
-  border: 0;
-  @apply absolute top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sk-pill bg-black/60 text-white;
-}
-[data-sk='item-detail'] [data-part='previous'] {
-  @apply left-2;
-}
-[data-sk='item-detail'] [data-part='next'] {
-  @apply right-2;
-}
-[data-sk='item-detail'] [data-part='previous']:focus-visible,
-[data-sk='item-detail'] [data-part='next']:focus-visible,
-[data-sk='item-detail'] [data-part='decrement']:focus-visible,
-[data-sk='item-detail'] [data-part='increment']:focus-visible {
-  outline: 2px solid var(--sk-item-collection-active);
-  outline-offset: 2px;
-}
-[data-sk='item-detail'] [data-part='position'] {
-  @apply absolute bottom-2 left-1/2 -translate-x-1/2 rounded-sk-pill bg-black/70 px-2.5 py-0.5 text-sk-xs font-semibold text-white;
-}
 [data-sk='item-detail'] [data-part='info'] {
   @apply flex min-w-0 flex-1 flex-col gap-2.5;
+}
+[data-sk='item-detail'] [data-part='title'] {
+  @apply m-0 text-sk-lg font-bold leading-snug;
 }
 [data-sk='item-detail'] [data-part='headline'] {
   @apply flex flex-wrap items-center gap-2.5;
@@ -48,38 +40,4 @@
 }
 [data-sk='item-detail'] [data-part='description'] {
   @apply m-0 text-sk-sm leading-snug;
-}
-[data-sk='item-detail'] [data-part='read-only'] {
-  color: var(--sk-item-collection-notice);
-  @apply m-0 text-sk-sm font-semibold;
-}
-[data-sk='item-detail'] [data-part='add'] {
-  @apply h-12 w-full justify-center;
-}
-[data-sk='item-detail'] [data-part='actions'] {
-  @apply flex items-center gap-2.5;
-}
-[data-sk='item-detail'] [data-part='stepper'] {
-  @apply flex items-center gap-2.5;
-}
-[data-sk='item-detail'] [data-part='decrement'],
-[data-sk='item-detail'] [data-part='increment'] {
-  appearance: none;
-  border: 2px solid var(--sk-item-collection-active);
-  background-color: var(--sk-item-collection-surface);
-  color: var(--sk-item-collection-active);
-  @apply flex h-12 w-14 cursor-pointer items-center justify-center rounded-sk-pill;
-}
-[data-sk='item-detail'] [data-part='increment'] {
-  background-color: var(--sk-item-collection-active);
-  color: var(--sk-item-collection-on-active);
-}
-[data-sk='item-detail'] [data-part='increment']:disabled {
-  @apply cursor-not-allowed opacity-60;
-}
-[data-sk='item-detail'] [data-part='count'] {
-  @apply min-w-9 text-center text-2xl font-extrabold tabular-nums;
-}
-[data-sk='item-detail'] [data-part='done'] {
-  @apply h-12 flex-1 justify-center;
 }
