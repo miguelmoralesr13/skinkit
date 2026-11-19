@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+Versión menor, aditiva y compatible: en `ItemCollection`, deslizar un elemento puede sumar o restar **varias unidades** según la distancia, con indicador en vivo.
+
+- **Cantidad por distancia**: `swipeQuantity(dx)` (nueva, pura, exportada): 0 bajo 40 px, 1 de 40 a 87 px y una más por cada 48 px (`SWIPE_STEP_PX`), tope 20 (`SWIPE_MAX_QUANTITY`). Un deslizamiento corto sigue valiendo 1.
+- `ItemCollection`: `onActivate(item, quantity?)` y `onDecrement(item, quantity?)` reciben la cantidad como segundo argumento (opcional; tocar, el «+», el «−» y «Agregar» llaman con `1`; un consumidor que lo ignore sigue sumando de una en una). A la derecha suma `n` solo si el elemento es `directActivation` (si abre algo antes, llega `1`); a la izquierda resta `min(n, count)`.
+- **Indicador en vivo**: mientras se arrastra, el aviso (`[data-part="notice"]`, aria-live) dice «+N · título» / «−N · título» y sobre el elemento aparece la insignia `[data-part="swipe-badge"]` (aria-hidden; éxito a la derecha, aviso a la izquierda) que cambia con la distancia; el elemento se corre hasta 24 px con el dedo (visual, sin mover el layout) y todo se quita al soltar o cancelar. El aviso queda unos segundos como confirmación. Funciona en los siete modos y en claro/oscuro, solo con tokens. En solo lectura no hay indicador.
+- `useItemGestures`: `onSwipe(id, direction, quantity)` recibe la cantidad al soltar; opciones nuevas `onSwipeProgress(id, direction, quantity)` (solo cuando cambian dirección o cantidad; `0, 0` al volver bajo el umbral, soltar o cancelar) y `onSwipeOffset(id, dx)`. Un arrastre que ya cuenta como deslizar cancela el «mantener».
+- Textos: `noticeIncrement` y `noticeDecrement` ahora llevan `{count}` además de `{title}` («+{count} · {title}»); una cadena propia sin `{count}` sigue funcionando.
+- Exporta también `SWIPE_STEP_PX`, `SWIPE_MAX_QUANTITY`, `SWIPE_MAX_OFFSET_PX` y `swipeOffset`.
+
 ## 0.10.0
 
 Versión menor, aditiva y compatible: un componente nuevo (con dos piezas sueltas) y un arreglo de teclado en `Menu`. Sin usar lo nuevo, el marcado y el CSS de lo existente no cambian.

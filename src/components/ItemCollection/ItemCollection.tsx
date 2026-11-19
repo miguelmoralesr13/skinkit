@@ -29,6 +29,7 @@ import {
   ITEM_VIEW_MODES,
   isRowMode,
   itemViewColumns,
+  swipeOffset,
   type ItemViewMode,
 } from './viewModes'
 
@@ -66,10 +67,16 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
   label?: string
   /** Textos propios de esta instancia (pisan al diccionario y a `SkinkitProvider messages`). */
   texts?: Partial<ItemCollectionTexts>
-  /** Tocar, el «+», deslizar a la derecha o «Agregar» del detalle. */
-  onActivate: (item: T) => void
-  /** El «−» o deslizar a la izquierda (solo con unidades ya agregadas). */
-  onDecrement: (item: T) => void
+  /**
+   * Tocar, el «+», deslizar a la derecha o «Agregar» del detalle. `quantity` es cuántas unidades suma: `1` casi
+   * siempre; un deslizamiento largo sobre un elemento con `directActivation` suma varias (`swipeQuantity`).
+   */
+  onActivate: (item: T, quantity?: number) => void
+  /**
+   * El «−» o deslizar a la izquierda (solo con unidades ya agregadas). `quantity` es cuántas quita: `1` con el «−»;
+   * un deslizamiento largo quita varias, sin pasar de las que ya hay (`item.count`).
+   */
+  onDecrement: (item: T, quantity?: number) => void
   /** Se abrió el detalle de un elemento, o se pasó a otro con ‹ › (aviso; el detalle lo pinta este componente). */
   onDetailOpen?: (item: T) => void
   /** Contenido propio (filas de datos) que va en el detalle, bajo el valor. */
@@ -112,7 +119,8 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
  *   [data-part="help"]            tira de ayuda · [data-part="help-close"]
  *   [data-part="body"]            envoltura que se mide
  *   [data-part="list"]            <ul> · [data-columns]
- *   [data-part="item"]            <li> · [data-active] [data-read-only]
+ *   [data-part="item"]            <li> · [data-active] [data-read-only] · [data-swiping] [data-direction=1|-1] mientras se desliza
+ *   [data-part="swipe-badge"]     insignia «+N» / «−N» sobre el elemento que se desliza (aria-hidden; solo mientras se arrastra)
  *   [data-part="main"]            botón principal del elemento · [data-item-id]
  *   [data-part="thumb"]           imagen o recuadro [data-placeholder] [data-tone] con la inicial
  *   [data-part="title"] [data-part="subtitle"] [data-part="meta"] [data-part="badge"]
@@ -122,7 +130,7 @@ export interface ItemCollectionProps<T extends ItemCollectionItem = ItemCollecti
  *   [data-part="skeleton"] [data-part="skeleton-item"]   cargando
  *   [data-part="error"] [data-part="retry"] [data-part="empty"]
  *   [data-part="more"]            «Ver más»
- *   [data-part="notice"]          aviso breve (aria-live)
+ *   [data-part="notice"]          aviso «+N · título» / «−N · título» (aria-live): en vivo al deslizar y como confirmación
  */
 function ItemCollectionInner<T extends ItemCollectionItem>(
   {
@@ -156,6 +164,10 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
   const [mode, setMode] = useControllable<ItemViewMode>(modeProp, defaultMode, onModeChange)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  /** Deslizamiento en curso (lo que muestra la insignia del elemento). */
+  const [swipeLive, setSwipeLive] = useState<{ id: string; direction: 1 | -1; quantity: number } | null>(null)
+  /** El aviso que se ve ahora es el del arrastre en vivo (sin temporizador). */
+  const liveNotice = useRef(false)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const body = useRef<HTMLDivElement>(null)
   const width = useWidth(body)
@@ -169,19 +181,32 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
   )
   const announce = (text: string) => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current)
+    liveNotice.current = false
     setNotice(text)
     noticeTimer.current = setTimeout(() => setNotice(''), NOTICE_MS)
   }
 
   const list = items ?? []
   const find = (id: string) => list.find((x) => x.id === id)
-  const activate = (i: T) => {
+  const activate = (i: T, quantity = 1) => {
     if (readOnly) return announce(t.readOnly)
-    onActivate(i)
+    onActivate(i, quantity)
   }
-  const decrement = (i: T) => {
+  const decrement = (i: T, quantity = 1) => {
     if (readOnly) return announce(t.readOnly)
-    onDecrement(i)
+    onDecrement(i, quantity)
+  }
+  /** Cuánto vale hoy un deslizamiento de `quantity` en esa dirección para ese elemento (`0` = no hace nada). */
+  const swipeEffect = (i: T, direction: 1 | -1, quantity: number) =>
+    direction === 1 ? (i.directActivation ? quantity : 0) : Math.min(quantity, i.count ?? 0)
+  const setOffset = (id: string, dx: number) => {
+    const main = Array.from(body.current?.querySelectorAll<HTMLElement>('[data-part="main"]') ?? []).find(
+      (m) => m.dataset.itemId === id,
+    )
+    const li = main?.closest<HTMLElement>('li')
+    if (!li) return
+    if (dx === 0) li.style.removeProperty('--sk-item-collection-swipe-x')
+    else li.style.setProperty('--sk-item-collection-swipe-x', `${swipeOffset(dx)}px`)
   }
   const gesturesOf = useItemGestures({
     onHold: (id) => {
@@ -189,17 +214,40 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
       const i = find(id)
       if (i) onDetailOpen?.(i)
     },
-    onSwipe: (id, direction) => {
+    onSwipe: (id, direction, quantity) => {
       const i = find(id)
       if (!i) return
       if (readOnly) return announce(t.readOnly)
       if (direction === 1) {
-        onActivate(i)
-        if (i.directActivation) announce(formatMessage(t.noticeIncrement, { title: i.title }))
+        // Lo que abre algo antes (cuánto, variantes) siempre suma una: el recorrido no decide la cantidad.
+        const n = i.directActivation ? quantity : 1
+        onActivate(i, n)
+        if (i.directActivation) announce(formatMessage(t.noticeIncrement, { title: i.title, count: n }))
       } else if ((i.count ?? 0) > 0) {
-        onDecrement(i)
-        announce(formatMessage(t.noticeDecrement, { title: i.title }))
+        const n = swipeEffect(i, -1, quantity)
+        onDecrement(i, n)
+        announce(formatMessage(t.noticeDecrement, { title: i.title, count: n }))
       }
+    },
+    onSwipeProgress: (id, direction, quantity) => {
+      const i = find(id)
+      const n = !i || readOnly || direction === 0 ? 0 : swipeEffect(i, direction, quantity)
+      if (!i || direction === 0 || n === 0) {
+        // Volvió bajo el umbral, se soltó o se canceló: se limpia lo que se mostraba en vivo.
+        setSwipeLive(null)
+        if (liveNotice.current) {
+          liveNotice.current = false
+          setNotice('')
+        }
+        return
+      }
+      if (noticeTimer.current) clearTimeout(noticeTimer.current)
+      liveNotice.current = true
+      setSwipeLive({ id, direction, quantity: n })
+      setNotice(formatMessage(direction === 1 ? t.noticeIncrement : t.noticeDecrement, { title: i.title, count: n }))
+    },
+    onSwipeOffset: (id, dx) => {
+      if (!readOnly) setOffset(id, dx)
     },
     swipe: detailId === null,
   })
@@ -287,6 +335,7 @@ function ItemCollectionInner<T extends ItemCollectionItem>(
                 texts={t}
                 readOnly={readOnly}
                 gestures={gesturesOf(item.id)}
+                swiping={swipeLive?.id === item.id ? swipeLive : null}
                 onActivate={() => activate(item)}
                 onDecrement={() => decrement(item)}
               />

@@ -16,6 +16,7 @@ export function ItemCollectionItem({
   texts,
   readOnly,
   gestures,
+  swiping = null,
   onActivate,
   onDecrement,
 }: {
@@ -24,6 +25,8 @@ export function ItemCollectionItem({
   texts: ItemCollectionTexts
   readOnly: boolean
   gestures: ItemGestureProps
+  /** Deslizamiento en curso sobre este elemento: pinta la insignia «+N» / «−N». */
+  swiping?: { direction: 1 | -1; quantity: number } | null
   onActivate: () => void
   onDecrement: () => void
 }) {
@@ -36,7 +39,19 @@ export function ItemCollectionItem({
     onClick: onActivate,
     ...gestures,
   }
-  const li = { 'data-part': 'item', 'data-active': active ? '' : undefined, 'data-read-only': readOnly ? '' : undefined }
+  const li = {
+    'data-part': 'item',
+    'data-active': active ? '' : undefined,
+    'data-read-only': readOnly ? '' : undefined,
+    'data-swiping': swiping ? '' : undefined,
+    'data-direction': swiping ? swiping.direction : undefined,
+  }
+  const swipeBadge = swiping ? (
+    <span data-part="swipe-badge" aria-hidden="true">
+      {swiping.direction === 1 ? '+' : '−'}
+      {swiping.quantity}
+    </span>
+  ) : null
   const stepper = (size: ItemStepperSize) =>
     active ? (
       <ItemStepper item={item} size={size} texts={texts} onIncrement={onActivate} onDecrement={onDecrement} />
@@ -60,6 +75,7 @@ export function ItemCollectionItem({
           </span>
         </button>
         {stepper('dense')}
+        {swipeBadge}
       </li>
     )
 
@@ -74,6 +90,7 @@ export function ItemCollectionItem({
           <ItemValue item={item} />
         </button>
         {stepper('row')}
+        {swipeBadge}
       </li>
     )
 
@@ -89,6 +106,7 @@ export function ItemCollectionItem({
           <ItemValue item={item} />
         </button>
         {stepper('row')}
+        {swipeBadge}
       </li>
     )
 
@@ -105,6 +123,7 @@ export function ItemCollectionItem({
           <span data-part="value-pill">{item.valueNotice ?? item.value}</span>
         </button>
         {stepper('cell')}
+        {swipeBadge}
       </li>
     )
 
@@ -122,6 +141,7 @@ export function ItemCollectionItem({
           </span>
         </button>
         {stepper('cell')}
+        {swipeBadge}
       </li>
     )
 
@@ -137,6 +157,7 @@ export function ItemCollectionItem({
           {notable ? <span data-part="badge-line">{badge}</span> : null}
         </button>
         {stepper('dense')}
+        {swipeBadge}
       </li>
     )
 
@@ -167,6 +188,7 @@ export function ItemCollectionItem({
           {texts.add}
         </button>
       )}
+      {swipeBadge}
     </li>
   )
 }

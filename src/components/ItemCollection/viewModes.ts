@@ -94,6 +94,27 @@ export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
   return dx > 0 ? 1 : -1
 }
 
+/** Deslizar varios: cada tanto recorrido extra (después del umbral) suma una unidad más, en px. */
+export const SWIPE_STEP_PX = 48
+/** Tope de unidades que suma o resta un solo deslizamiento. */
+export const SWIPE_MAX_QUANTITY = 20
+
+/**
+ * Cuántas unidades vale un deslizamiento de `dx` px (sin signo importa solo la distancia): `0` si no alcanza el
+ * umbral (40 px); `1` de 40 a 87 px; `2` de 88 a 135 px… hasta `SWIPE_MAX_QUANTITY`.
+ */
+export function swipeQuantity(dx: number): number {
+  const d = Math.abs(dx)
+  if (!(d >= SWIPE_THRESHOLD_PX)) return 0
+  const n = 1 + Math.floor((d - SWIPE_THRESHOLD_PX) / SWIPE_STEP_PX)
+  return Math.min(SWIPE_MAX_QUANTITY, Math.max(1, n))
+}
+
+/** Cuánto se corre el elemento con el dedo mientras se desliza, en px (acotado: da sensación de arrastre). */
+export const SWIPE_MAX_OFFSET_PX = 24
+export const swipeOffset = (dx: number): number =>
+  Math.max(-SWIPE_MAX_OFFSET_PX, Math.min(SWIPE_MAX_OFFSET_PX, dx * 0.3))
+
 /** Deslizar solo vale con dedo o lápiz: con ratón (escritorio) se toca, o se usa el detalle. */
 export const canSwipeWith = (pointerType: string): boolean =>
   pointerType === 'touch' || pointerType === 'pen'

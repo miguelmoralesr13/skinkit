@@ -14,6 +14,11 @@ import {
   placeholderTone,
   safeItemViewMode,
   swipeDirection,
+  swipeOffset,
+  swipeQuantity,
+  SWIPE_MAX_OFFSET_PX,
+  SWIPE_MAX_QUANTITY,
+  SWIPE_STEP_PX,
   type ItemViewMode,
 } from './viewModes'
 
@@ -98,5 +103,34 @@ describe('modos de vista · modo válido y recuadro sin imagen', () => {
     expect(['primary', 'success', 'warning', 'info', 'accent']).toContain(placeholderTone('Pan'))
     expect(placeholderInitial(' jamón')).toBe('J')
     expect(placeholderInitial('   ')).toBe('?')
+  })
+})
+
+describe('deslizar varios', () => {
+  test('constantes', () => {
+    expect(SWIPE_STEP_PX).toBe(48)
+    expect(SWIPE_MAX_QUANTITY).toBe(20)
+  })
+  test('swipeQuantity: 0 bajo el umbral, 1 de 40 a 87, +1 cada 48 px, tope 20, simétrico', () => {
+    expect(swipeQuantity(0)).toBe(0)
+    expect(swipeQuantity(39)).toBe(0)
+    expect(swipeQuantity(-39)).toBe(0)
+    expect(swipeQuantity(40)).toBe(1)
+    expect(swipeQuantity(87)).toBe(1)
+    expect(swipeQuantity(88)).toBe(2)
+    expect(swipeQuantity(135)).toBe(2)
+    expect(swipeQuantity(136)).toBe(3)
+    expect(swipeQuantity(-136)).toBe(3)
+    expect(swipeQuantity(40 + 19 * 48 - 1)).toBe(19)
+    expect(swipeQuantity(40 + 19 * 48)).toBe(20)
+    expect(swipeQuantity(40 + 50 * 48)).toBe(20)
+    expect(swipeQuantity(Number.NaN)).toBe(0)
+  })
+  test('swipeOffset: sigue al dedo y se acota a 24 px', () => {
+    expect(swipeOffset(0)).toBe(0)
+    expect(swipeOffset(50)).toBe(15)
+    expect(swipeOffset(-50)).toBe(-15)
+    expect(swipeOffset(1000)).toBe(SWIPE_MAX_OFFSET_PX)
+    expect(swipeOffset(-1000)).toBe(-SWIPE_MAX_OFFSET_PX)
   })
 })

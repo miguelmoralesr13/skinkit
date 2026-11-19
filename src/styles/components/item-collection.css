@@ -88,6 +88,29 @@
 [data-sk='item-collection'] [data-part='list'] > [data-part='item'] {
   @apply min-w-0;
 }
+/* Deslizar: el elemento se corre un poco con el dedo (--sk-item-collection-swipe-x, acotado por el componente) y
+   una insignia «+N» / «−N» al centro cambia en vivo; éxito a la derecha (suma), aviso a la izquierda (resta).
+   El corrimiento es solo visual (transform): no mueve el resto del listado. */
+[data-sk='item-collection'] [data-part='list'] > [data-part='item'] {
+  @apply relative;
+}
+[data-sk='item-collection'] [data-part='list'] > [data-part='item'][data-swiping] {
+  transform: translateX(var(--sk-item-collection-swipe-x, 0px));
+  @apply z-10;
+}
+[data-sk='item-collection'] [data-part='swipe-badge'] {
+  --sk-item-collection-swipe-color: var(--color-sk-success);
+  --sk-item-collection-on-swipe: var(--color-sk-on-success);
+  background-color: var(--sk-item-collection-swipe-color);
+  color: var(--sk-item-collection-on-swipe);
+  border: 2px solid var(--color-sk-surface);
+  @apply pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-sk-pill px-3.5 py-1.5 text-sk-lg font-extrabold leading-none tabular-nums shadow-sk-md;
+}
+[data-sk='item-collection'] [data-part='item'][data-direction='-1'] [data-part='swipe-badge'] {
+  --sk-item-collection-swipe-color: var(--color-sk-warning);
+  --sk-item-collection-on-swipe: var(--color-sk-on-warning);
+}
+
 [data-sk='item-collection'] [data-part='main'] {
   touch-action: pan-y;
   user-select: none;

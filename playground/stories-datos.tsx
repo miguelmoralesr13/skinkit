@@ -144,7 +144,7 @@ function ItemCollectionDemo({ estado }: { estado?: 'cargando' | 'error' | 'vacio
         readOnly={estado === 'solo-lectura'}
         readOnlyBanner="Tu rol solo puede ver los artículos"
         texts={{ viewMenuNote: 'Se guarda en este equipo', detailAdd: 'Agregar al pedido' }}
-        help={ayuda ? { text: 'Mantén presionado un artículo para ver su detalle; desliza para sumar o quitar.', onClose: () => setAyuda(false) } : undefined}
+        help={ayuda ? { text: 'Mantén presionado un artículo para ver su detalle; desliza para sumar o quitar (más lejos, más unidades).', onClose: () => setAyuda(false) } : undefined}
         empty={estado === 'vacio' ? <p style={{ opacity: 0.7 }}>Aún no hay artículos. Agrega el primero.</p> : undefined}
         renderDetail={(i) => <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.7 }}>{i.subtitle}</p>}
         getDescription={(i) => (i.id === '1' ? 'Cuaderno profesional de 100 hojas con pasta dura.' : null)}

@@ -88,7 +88,7 @@ describe('ItemCollection · cada uno de los siete modos pinta los elementos y ac
       expect(host.querySelectorAll('[data-part="item"]').length).toBe(4)
       click(el('pan'))
       expect(onActivate).toHaveBeenCalledTimes(1)
-      expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }))
+      expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }), 1)
       // El que ya tiene unidades trae su − N +.
       const grupo = host.querySelector('[role="group"][aria-label="Cantidad de Leche: 2"]')!
       expect(grupo).toBeTruthy()
@@ -99,9 +99,9 @@ describe('ItemCollection · cada uno de los siete modos pinta los elementos y ac
   test('el − quita una y el + suma una, sin mezclarse con tocar el elemento', () => {
     const { onActivate, onDecrement } = montarLista({ mode: 'list' })
     click(porAria(document.body, 'Quitar uno a Leche')[0]!)
-    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }))
+    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }), 1)
     click(porAria(document.body, 'Sumar uno a Leche')[0]!)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }), 1)
   })
 
   test('«large» trae un botón Agregar por elemento sin unidades', () => {
@@ -109,7 +109,7 @@ describe('ItemCollection · cada uno de los siete modos pinta los elementos y ac
     const agregar = host.querySelectorAll('[data-part="add"]')
     expect(agregar.length).toBe(3)
     click(agregar[0]!)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }), 1)
   })
 })
 
@@ -289,14 +289,14 @@ describe('ItemCollection · detalle al mantener presionado', () => {
     evento(el('pan'), 'contextmenu', { button: 2 })
     let d = dialogo()!
     click(d.querySelector('[data-part="add"]')!)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }), 1)
     // El detalle de Pan (directo) sigue abierto tras agregar.
     expect(dialogo()).toBeTruthy()
     for (let i = 0; i < 3; i++) click(porAria(d, 'Siguiente')[0]!)
     d = dialogo()!
     expect(d.querySelector('[role="status"][aria-label="Cantidad de Leche: 2"]')).toBeTruthy()
     click(porAria(d, 'Quitar uno a Leche')[0]!)
-    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }))
+    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }), 1)
     click(d.querySelector('[data-part="done"]')!)
     expect(dialogo()).toBeNull()
   })
@@ -305,7 +305,7 @@ describe('ItemCollection · detalle al mantener presionado', () => {
     const { onActivate } = montarLista()
     evento(el('jamon'), 'contextmenu', { button: 2 })
     click(dialogo()!.querySelector('[data-part="add"]')!)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }), 1)
     expect(dialogo()).toBeNull()
   })
 
@@ -333,18 +333,18 @@ describe('ItemCollection · deslizar', () => {
   test('a la derecha suma y avisa «+1 · nombre»; a la izquierda resta y avisa «−1»', () => {
     const { onActivate, onDecrement } = montarLista({ mode: 'list' })
     tocar(el('pan'), 'touch', 0, 60)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'pan' }), 1)
     expect(texto(document.body, '+1 · Pan')).toBeTruthy()
     expect(texto(document.body, '+1 · Pan')!.getAttribute('role')).toBe('status')
     tocar(el('niv'), 'touch', 80, 20)
-    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }))
+    expect(onDecrement).toHaveBeenCalledWith(expect.objectContaining({ id: 'niv' }), 1)
     expect(texto(document.body, '−1 · Leche')).toBeTruthy()
   })
 
   test('lo que pide algo antes (kilo): desliza a la derecha y activa, sin aviso de «+1»', () => {
     const { onActivate } = montarLista({ mode: 'list' })
     tocar(el('jamon'), 'touch', 0, 90)
-    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }))
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }), 1)
     expect(texto(document.body, '+1 · Jamón')).toBeUndefined()
   })
 
@@ -375,6 +375,186 @@ describe('ItemCollection · deslizar', () => {
     evento(el('pan'), 'contextmenu', { button: 2 })
     tocar(el('jamon'), 'touch', 0, 90)
     expect(onActivate).not.toHaveBeenCalled()
+  })
+})
+
+describe('ItemCollection · deslizar varios', () => {
+  const arrastrar = (e: Element, tipo: string, x0: number, ...xs: number[]) => {
+    pointer(e, 'pointerdown', { pointerType: tipo, clientX: x0, clientY: 0 })
+    for (const x of xs) pointer(e, 'pointermove', { pointerType: tipo, clientX: x, clientY: 0 })
+  }
+  const soltar = (e: Element, tipo: string, x: number) => pointer(e, 'pointerup', { pointerType: tipo, clientX: x, clientY: 0 })
+  const insignia = () => document.querySelector<HTMLElement>('[data-part="swipe-badge"]')
+  const aviso = () => document.querySelector('[data-part="notice"]')?.textContent
+
+  test('40 px suma 1; ~140 px suma 3; el tope es 20', () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    tocar(el('pan'), 'touch', 0, 40)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 1)
+    tocar(el('pan'), 'touch', 0, 87)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 1)
+    tocar(el('pan'), 'touch', 0, 88)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 2)
+    tocar(el('pan'), 'touch', 0, 140)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 3)
+    expect(texto(document.body, '+3 · Pan')).toBeTruthy()
+    tocar(el('pan'), 'touch', 0, 5000)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 20)
+    expect(onActivate).toHaveBeenCalledTimes(5)
+  })
+
+  test('a la izquierda resta varios, sin pasar de las unidades que hay (count)', () => {
+    const { onDecrement } = montarLista({ mode: 'list' })
+    // Leche tiene 2: 140 px valdría 3, se topa en 2.
+    tocar(el('niv'), 'touch', 200, 60)
+    expect(onDecrement).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'niv' }), 2)
+    expect(texto(document.body, '−2 · Leche')).toBeTruthy()
+    // 60 px vale 1.
+    tocar(el('niv'), 'touch', 100, 40)
+    expect(onDecrement).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'niv' }), 1)
+  })
+
+  test('lo que abre algo antes (no directActivation) suma siempre 1 aunque el recorrido sea largo, sin aviso', () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    tocar(el('jamon'), 'touch', 0, 200)
+    expect(onActivate).toHaveBeenCalledTimes(1)
+    expect(onActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'jamon' }), 1)
+    expect(aviso()).toBeUndefined()
+  })
+
+  test('el botón +, el − y tocar siguen llamando con 1', () => {
+    const { onActivate, onDecrement } = montarLista({ mode: 'list' })
+    click(el('pan'))
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'pan' }), 1)
+    click(porAria(document.body, 'Sumar uno a Leche')[0]!)
+    expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'niv' }), 1)
+    click(porAria(document.body, 'Quitar uno a Leche')[0]!)
+    expect(onDecrement).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'niv' }), 1)
+  })
+
+  const mover = (e: Element, tipo: string, x: number) => pointer(e, 'pointermove', { pointerType: tipo, clientX: x, clientY: 0 })
+  const cancelar = (e: Element) => pointer(e, 'pointercancel')
+
+  test('mientras se arrastra: aviso en vivo e insignia que cambian con la distancia', () => {
+    montarLista({ mode: 'list' })
+    const pan = el('pan')
+    pointer(pan, 'pointerdown', { pointerType: 'touch', clientX: 0, clientY: 0 })
+    mover(pan, 'touch', 30)
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBeUndefined()
+    mover(pan, 'touch', 45)
+    expect(insignia()!.textContent).toBe('+1')
+    expect(insignia()!.getAttribute('aria-hidden')).toBe('true')
+    expect(insignia()!.closest('[data-part="item"]')!.getAttribute('data-direction')).toBe('1')
+    expect(aviso()).toBe('+1 · Pan')
+    mover(pan, 'touch', 140)
+    expect(insignia()!.textContent).toBe('+3')
+    expect(aviso()).toBe('+3 · Pan')
+    expect(document.querySelectorAll('[data-part="swipe-badge"]').length).toBe(1)
+    // Vuelve bajo el umbral: todo se limpia.
+    mover(pan, 'touch', 20)
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBeUndefined()
+    mover(pan, 'touch', 100)
+    expect(insignia()!.textContent).toBe('+2')
+    // Al soltar: la insignia se va y el aviso queda como confirmación.
+    soltar(pan, 'touch', 100)
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBe('+2 · Pan')
+  })
+
+  test('a la izquierda la insignia es «−N» y no pasa de las unidades que hay', () => {
+    montarLista({ mode: 'list' })
+    const niv = el('niv')
+    pointer(niv, 'pointerdown', { pointerType: 'touch', clientX: 200, clientY: 0 })
+    mover(niv, 'touch', 150)
+    expect(insignia()!.textContent).toBe('−1')
+    expect(insignia()!.closest('[data-part="item"]')!.getAttribute('data-direction')).toBe('-1')
+    mover(niv, 'touch', 20)
+    expect(insignia()!.textContent).toBe('−2')
+    expect(aviso()).toBe('−2 · Leche')
+    soltar(niv, 'touch', 20)
+    expect(insignia()).toBeNull()
+  })
+
+  test('sin efecto no hay insignia: izquierda sin unidades y derecha en lo que abre algo antes', () => {
+    montarLista({ mode: 'list' })
+    arrastrar(el('pan'), 'touch', 200, 100)
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBeUndefined()
+    cancelar(el('pan'))
+    arrastrar(el('jamon'), 'touch', 0, 100)
+    expect(insignia()).toBeNull()
+  })
+
+  test('cancelar el gesto quita la insignia y el aviso, y no llama a nada', () => {
+    const { onActivate } = montarLista({ mode: 'list' })
+    arrastrar(el('pan'), 'touch', 0, 100)
+    expect(insignia()).toBeTruthy()
+    cancelar(el('pan'))
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBeUndefined()
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  test('con ratón no hay insignia', () => {
+    montarLista({ mode: 'list' })
+    arrastrar(el('pan'), 'mouse', 0, 120)
+    expect(insignia()).toBeNull()
+  })
+
+  test('el elemento se corre un poco con el dedo (acotado) y vuelve al soltar', () => {
+    montarLista({ mode: 'list' })
+    const pan = el('pan')
+    const li = pan.closest<HTMLElement>('[data-part="item"]')!
+    pointer(pan, 'pointerdown', { pointerType: 'touch', clientX: 0, clientY: 0 })
+    mover(pan, 'touch', 50)
+    expect(li.hasAttribute('data-swiping')).toBe(true)
+    expect(li.style.getPropertyValue('--sk-item-collection-swipe-x')).toBe('15px')
+    mover(pan, 'touch', 400)
+    expect(li.style.getPropertyValue('--sk-item-collection-swipe-x')).toBe('24px')
+    soltar(pan, 'touch', 400)
+    expect(li.style.getPropertyValue('--sk-item-collection-swipe-x')).toBe('')
+    expect(li.hasAttribute('data-swiping')).toBe(false)
+  })
+
+  for (const modo of ITEM_VIEW_MODES)
+    test(`${modo}: la insignia aparece dentro del elemento que se arrastra y solo en él`, () => {
+      montarLista({ mode: modo })
+      arrastrar(el('pan'), 'touch', 0, 110)
+      const b = document.querySelectorAll('[data-part="swipe-badge"]')
+      expect(b.length).toBe(1)
+      expect(b[0]!.textContent).toBe('+2')
+      expect(b[0]!.closest('[data-part="item"]')).toBe(el('pan').closest('[data-part="item"]'))
+      soltar(el('pan'), 'touch', 110)
+      expect(document.querySelector('[data-part="swipe-badge"]')).toBeNull()
+    })
+
+  test('con el texto antiguo (sin {count}) sigue funcionando', () => {
+    montarLista({ mode: 'list', texts: { ...texts, noticeIncrement: '+1 · {title}' } })
+    tocar(el('pan'), 'touch', 0, 140)
+    expect(aviso()).toBe('+1 · Pan')
+  })
+
+  test('en inglés el aviso lleva la cantidad', () => {
+    montar(
+      <SkinkitProvider locale="en">
+        <ItemCollection items={[PAN]} onActivate={() => {}} onDecrement={() => {}} />
+      </SkinkitProvider>,
+    )
+    tocar(el('pan'), 'touch', 0, 140)
+    expect(aviso()).toBe('+3 · Pan')
+  })
+
+  test('solo lectura: ni insignia ni llamadas, solo el aviso al soltar', () => {
+    const { onActivate, onDecrement } = montarLista({ mode: 'list', readOnly: true })
+    arrastrar(el('pan'), 'touch', 0, 140)
+    expect(insignia()).toBeNull()
+    expect(aviso()).toBeUndefined()
+    soltar(el('pan'), 'touch', 140)
+    expect(aviso()).toBe('Solo lectura: no se puede modificar.')
+    expect(onActivate).not.toHaveBeenCalled()
+    expect(onDecrement).not.toHaveBeenCalled()
   })
 })
 
