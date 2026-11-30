@@ -26,7 +26,9 @@ son **opcionales**, sólo hacen falta si usás `skinkit/editor`
 (ver [Editor de texto enriquecido](#editor-de-texto-enriquecido-richtexteditor)); importar `skinkit`
 a secas no arrastra ninguno de los dos. `tailwindcss` **no** es una dependencia obligatoria: el CSS
 que se importa desde `skinkit/styles/base` ya viene compilado, funciona sin que el consumidor tenga
-Tailwind instalado.
+Tailwind instalado. Las utilidades que trae esa hoja van en la subcapa `utilities.skinkit`: si
+tienes Tailwind propio, las tuyas siempre ganan (`hidden sm:flex` funciona con cualquier orden de
+importación).
 
 ## Setup rápido
 

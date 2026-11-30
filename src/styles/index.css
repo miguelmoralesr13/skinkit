@@ -8,7 +8,17 @@
  * personalizar, pisá las variables `--color-sk-*`/`--radius-sk-*`/etc. (ver skinkit-tokens skill
  * o el README) o extendé `skinkit/tailwind-preset` en tu propio build de Tailwind.
  */
-@import 'tailwindcss';
+/* Tailwind por partes (no `@import 'tailwindcss'`) para que las utilidades que este CSS publica
+ * vivan en la SUBCAPA `utilities.skinkit`: en CSS, las reglas directas de `utilities` (las del
+ * build de Tailwind del consumidor) ganan siempre a las de sus subcapas, sin importar el orden de
+ * carga. Así `hidden sm:flex` del consumidor no lo pisa nuestro `.hidden`, y quien no tiene
+ * Tailwind sigue teniendo las mismas utilidades, ganándole a `components` como antes. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities.skinkit);
+/* La prueba de capas nombra clases de ejemplo: no deben acabar en el CSS publicado. */
+@source not '../test/capas-css.test.ts';
 @import './tokens.css';
 @import './components/index.css';
 @import './layout.css';

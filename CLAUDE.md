@@ -135,8 +135,11 @@ height/collapse animation. CSS that wants an animated panel must drive open/clos
    queries — untouched by the Tailwind migration, still CSS-variable-driven (dynamic column counts
    aren't statically greppable by Tailwind's JIT scanner).
 4. `index.css` (exported as `skinkit/styles/base`, but see packaging note below) —
-   `@import "tailwindcss"; @import "./tokens.css"; @import "./components/index.css"; @import
-   "./layout.css";` plus a minimal reset scoped to `[data-skinkit-root]`.
+   Tailwind imported by parts (theme, preflight, utilities), `@import "./tokens.css";
+   @import "./components/index.css"; @import "./layout.css";` plus a minimal reset scoped to `[data-skinkit-root]`. The published
+   utilities live in the **`utilities.skinkit` sublayer** so a consumer's own utilities (direct
+   rules of `utilities`) always win: never go back to a plain `@import "tailwindcss"` (GAP-082,
+   `src/test/capas-css.test.ts`).
 
 ## Packaging model (important gotcha)
 

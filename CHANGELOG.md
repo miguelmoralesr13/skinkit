@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.1
+
+Parche compatible: las utilidades de Tailwind que publica `skinkit/styles/base` ya no pisan las del consumidor.
+
+- **Antes:** el CSS compilado traía `.hidden`, `.flex`, `.grid`, `.block`, `.border`, `.gap-2`, `.py-2`… en la capa `utilities`. Como esa hoja llega después de la del consumidor, le ganaba a sus variantes: `hidden sm:flex` se quedaba oculto, `flex sm:hidden` siempre visible, `border border-2` en 1 px, `gap-2 md:gap-4` sin cambiar.
+- **Ahora:** van en la subcapa `utilities.skinkit`. Las reglas directas de `utilities` (las del build de Tailwind del consumidor) ganan siempre a sus subcapas, con cualquier orden de carga.
+- **Quien no tiene Tailwind:** mismas clases, y siguen ganándole a `components`. Sin cambios de API ni de marcado.
+- **Revisa al actualizar:** las variantes que antes no se aplicaban ahora sí; si algo dependía de eso, se verá distinto.
+- `src/styles/index.css` importa Tailwind por partes y declara `@layer theme, base, components, utilities`. Prueba nueva: `src/test/capas-css.test.ts`.
+
 ## 0.12.0
 
 Versión menor con un **cambio de API en `ItemCollection` / `ItemDetail`** (el componente es de 0.10, aún en uso temprano): el detalle deja de ser un modal y pasa a ser **solo una previa flotante**.
