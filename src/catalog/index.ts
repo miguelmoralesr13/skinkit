@@ -54,6 +54,7 @@ import { codeSpec } from '../components/Code/Code.catalog'
 import { tagSpec } from '../components/Tag/Tag.catalog'
 import { kbdSpec } from '../components/Kbd/Kbd.catalog'
 import { spinnerSpec } from '../components/Spinner/Spinner.catalog'
+import { splashScreenSpec } from '../components/SplashScreen/SplashScreen.catalog'
 import { progressSpec } from '../components/Progress/Progress.catalog'
 import { skeletonSpec } from '../components/Skeleton/Skeleton.catalog'
 import { radialProgressSpec } from '../components/RadialProgress/RadialProgress.catalog'
@@ -170,6 +171,7 @@ export const COMPONENT_CATALOG: ComponentSpec[] = [
   avatarGroupSpec,
   separatorSpec,
   spinnerSpec,
+  splashScreenSpec,
   progressSpec,
   skeletonSpec,
   radialProgressSpec,

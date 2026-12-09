@@ -109,6 +109,7 @@
 @import './color-swatch.css' layer(components);
 @import './skeleton.css' layer(components);
 @import './spinner.css' layer(components);
+@import './splash-screen.css' layer(components);
 @import './progress.css' layer(components);
 @import './radial-progress.css' layer(components);
 @import './meter.css' layer(components);

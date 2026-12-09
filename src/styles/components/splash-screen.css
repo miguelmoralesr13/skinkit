@@ -1,0 +1,131 @@
+/* ── SplashScreen ───────────────────────────────────────────── */
+[data-sk='splash'] {
+  --sk-splash-bg: var(--color-sk-surface);
+  --sk-splash-fg: var(--color-sk-text);
+  --sk-splash-muted: var(--color-sk-text-muted);
+  --sk-splash-accent: var(--color-sk-primary);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--sk-splash-bg);
+  color: var(--sk-splash-fg);
+  overflow: visible;
+}
+[data-sk='splash'] [data-part='glow'] {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    60% 45% at 50% 42%,
+    color-mix(in srgb, var(--sk-splash-accent) 14%, transparent),
+    transparent 72%
+  );
+  pointer-events: none;
+}
+[data-sk='splash'] [data-part='stack'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(30rem, 86vw);
+  padding: 0 1rem;
+  text-align: center;
+}
+[data-sk='splash'] [data-part='illustration'] {
+  animation: sk-splash-drop 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+[data-sk='splash'] [data-part='title'] {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  animation: sk-splash-rise 0.28s ease-out 0.3s both;
+}
+[data-sk='splash'] [data-part='message'] {
+  color: var(--sk-splash-muted);
+  line-height: 1.4;
+  animation: sk-splash-rise 0.28s ease-out 0.45s both;
+}
+[data-sk='splash'] [data-part='actions'] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
+  margin-top: 0.375rem;
+  animation: sk-splash-rise 0.28s ease-out 0.45s both;
+}
+
+/* Entrada: la ilustración salta, estalla un aro y la cortina sube como un cajón que se abre. */
+[data-sk='splash'][data-state='enter'] {
+  animation: sk-splash-lift 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.3s forwards;
+  pointer-events: none;
+}
+[data-sk='splash'][data-state='enter'] [data-part='illustration'] {
+  animation: sk-splash-jump 0.4s ease-out both;
+}
+[data-sk='splash'] [data-part='lip'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.875rem;
+  height: 0.875rem;
+  background: var(--sk-splash-accent);
+}
+[data-sk='splash'] [data-part='burst'] {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 7.5rem;
+  height: 7.5rem;
+  box-sizing: border-box;
+  border: 0.3rem solid var(--sk-splash-accent);
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: sk-splash-burst 0.7s ease-out 0.15s both;
+}
+
+@keyframes sk-splash-drop {
+  0% { transform: translateY(-70px); opacity: 0; }
+  50% { transform: translateY(10px); opacity: 1; }
+  72% { transform: translateY(-5px); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes sk-splash-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sk-splash-jump {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(6px) scale(1.06, 0.92); }
+  60% { transform: translateY(-34px) scale(0.96, 1.06); }
+  100% { transform: translateY(0); }
+}
+@keyframes sk-splash-lift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-112%); }
+}
+@keyframes sk-splash-burst {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.7; }
+  to { transform: translate(-50%, -50%) scale(5); opacity: 0; }
+}
+
+/* Reducir movimiento: sin caída, aro ni cortina; en enter el splash simplemente se quita. */
+@media (prefers-reduced-motion: reduce) {
+  [data-sk='splash'],
+  [data-sk='splash'] * {
+    animation: none !important;
+  }
+  [data-sk='splash'][data-state='enter'] {
+    display: none;
+  }
+}
+[data-sk='splash'][data-reduced-motion='true'],
+[data-sk='splash'][data-reduced-motion='true'] * {
+  animation: none !important;
+}
+[data-sk='splash'][data-reduced-motion='true'][data-state='enter'] {
+  display: none;
+}

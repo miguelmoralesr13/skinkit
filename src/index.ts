@@ -169,6 +169,14 @@ export type { KbdProps } from './components/Kbd'
 
 export { Spinner } from './components/Spinner'
 export type { SpinnerProps, SpinnerSize } from './components/Spinner'
+export { SplashScreen, useSplashPhase } from './components/SplashScreen'
+export type {
+  SplashScreenProps,
+  SplashState,
+  SplashScreenClassNames,
+  SplashPhase,
+  UseSplashPhaseOptions,
+} from './components/SplashScreen'
 
 export { Progress } from './components/Progress'
 export type { ProgressProps } from './components/Progress'

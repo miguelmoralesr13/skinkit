@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+Versión menor, **solo suma** (nada existente cambia): `SplashScreen` y `useSplashPhase`, la pantalla de arranque que cubre la app mientras carga y se levanta como un cajón al entrar.
+
+- **`<SplashScreen>`** (Feedback): capa fija a pantalla completa con ranura de ilustración (`illustration`), `title`, `message` y `actions`. Estados `loading`, `slow`, `offline`, `error` y `enter`. En `enter` la ilustración salta, estalla un aro y la cortina sube (0.9 s) revelando la app ya montada debajo; `onExited` avisa al terminar para desmontarla.
+- **`useSplashPhase(activo, { slowAfter = 6000, giveUpAfter = 12000 })`**: cuenta los tiempos de la espera (`idle` → `loading` → `slow` → `timeout`); qué mostrar en cada fase lo decide quien lo usa.
+- Respeta `prefers-reduced-motion` (y la prop `reducedMotion`): sin caída, aro ni cortina; en `enter` se llama `onExited` de inmediato.
+- Solo tokens (`surface`, `text`, `text-muted`, `primary`); sin ilustración propia ni textos por omisión (no hay i18n nuevo).
+- Estilos en `src/styles/components/splash-screen.css`, ficha en `SplashScreen.catalog.ts`, pruebas en `SplashScreen.test.tsx`.
+
 ## 0.12.1
 
 Parche compatible: las utilidades de Tailwind que publica `skinkit/styles/base` ya no pisan las del consumidor.
