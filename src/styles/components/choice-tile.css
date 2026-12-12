@@ -1,0 +1,53 @@
+/* ── ChoiceTile ─────────────────────────────────────────────── */
+/* Mosaico grande que contesta con un clic. Tipografía del título: `--font-sk-display` si el
+   consumidor la define (si no, la sans de skinkit). */
+[data-sk='choice-tile'] {
+  --sk-choice-tile-bg: var(--color-sk-surface);
+  --sk-choice-tile-bg-hover: var(--color-sk-surface-2);
+  --sk-choice-tile-border: var(--color-sk-border);
+  --sk-choice-tile-accent: var(--color-sk-primary);
+  --sk-choice-tile-shadow: var(--shadow-sk-md);
+  background-color: var(--sk-choice-tile-bg);
+  border: 1px solid var(--sk-choice-tile-border);
+  @apply flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-sk-lg px-3 py-4 text-center transition-colors;
+  box-shadow: var(--sk-choice-tile-shadow);
+}
+[data-sk='choice-tile'][data-size='sm'] {
+  @apply px-4 py-3;
+}
+[data-sk='choice-tile'][data-highlighted],
+[data-sk='choice-tile'][aria-pressed='true'] {
+  border-width: 2px;
+  border-color: var(--sk-choice-tile-accent);
+}
+[data-sk='choice-tile']:hover:not(:disabled) {
+  background-color: var(--sk-choice-tile-bg-hover);
+}
+[data-sk='choice-tile']:focus-visible {
+  outline: 2px solid var(--sk-choice-tile-accent);
+  outline-offset: 2px;
+}
+[data-sk='choice-tile']:disabled {
+  @apply cursor-not-allowed opacity-60;
+}
+[data-sk='choice-tile'] [data-part='icon'] {
+  background-color: color-mix(in oklab, var(--sk-choice-tile-accent) 10%, transparent);
+  color: var(--sk-choice-tile-accent);
+  @apply mb-1 flex size-11 items-center justify-center rounded-sk-md;
+}
+[data-sk='choice-tile'][data-highlighted] [data-part='icon'] {
+  background-color: var(--sk-choice-tile-accent);
+  color: var(--color-sk-on-primary);
+}
+[data-sk='choice-tile'] [data-part='title'] {
+  color: var(--color-sk-text);
+  font-family: var(--font-sk-display, var(--font-sk-sans));
+  @apply flex items-center gap-2 text-sk-lg font-bold;
+}
+[data-sk='choice-tile'] [data-part='badge'] {
+  @apply inline-flex items-center;
+}
+[data-sk='choice-tile'] [data-part='description'] {
+  color: var(--color-sk-text-muted);
+  @apply text-sk-sm leading-snug;
+}

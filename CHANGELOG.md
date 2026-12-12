@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+Versión menor, **solo suma** (nada existente cambia): dos piezas para asistentes de una pregunta por pantalla.
+
+- **`<ChoiceTile>`** (Formulario): mosaico grande que contesta con un clic, sin botón «Siguiente». Ícono en cuadro tintado (`icon`), `title`, `description`, `badge` junto al título y `highlighted` para el camino recomendado (borde de 2 px y cuadro del ícono lleno). `pressed` emite `aria-pressed` para opciones que se marcan; `size` `md` | `sm`. Es un `<button type="button">` con ref y props nativas.
+- **`<DisplayInput>`** (Formulario): el campo grande de la pantalla, centrado y enorme, con `prefix` y `suffix` («$ 65 / pieza») o texto grande. `numeric` pone la cifra en la tipografía de display (text-4xl, 5xl desde md) e `inputMode="decimal"`. El ref va al `<input>`; ancho máximo por `--sk-display-input-max-w` (28rem).
+- Ambos toman la tipografía de `--font-sk-display` si la app la define (si no, `--font-sk-sans`); colores solo por tokens. Sin textos por omisión (no hay i18n nuevo).
+- Estilos en `choice-tile.css` y `display-input.css`, fichas en `ChoiceTile.catalog.ts` y `DisplayInput.catalog.ts`, pruebas junto a cada componente.
+
 ## 0.13.0
 
 Versión menor, **solo suma** (nada existente cambia): `SplashScreen` y `useSplashPhase`, la pantalla de arranque que cubre la app mientras carga y se levanta como un cajón al entrar.

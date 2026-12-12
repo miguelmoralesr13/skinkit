@@ -177,6 +177,10 @@ export type {
   SplashPhase,
   UseSplashPhaseOptions,
 } from './components/SplashScreen'
+export { ChoiceTile } from './components/ChoiceTile'
+export type { ChoiceTileProps, ChoiceTileSize, ChoiceTileClassNames } from './components/ChoiceTile'
+export { DisplayInput } from './components/DisplayInput'
+export type { DisplayInputProps, DisplayInputClassNames } from './components/DisplayInput'
 
 export { Progress } from './components/Progress'
 export type { ProgressProps } from './components/Progress'

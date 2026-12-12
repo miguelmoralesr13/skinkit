@@ -1,0 +1,43 @@
+/* ── DisplayInput ───────────────────────────────────────────── */
+/* El campo grande de una pantalla de una sola pregunta. Cifras con `--font-sk-display` si el
+   consumidor la define (si no, la sans de skinkit). */
+[data-sk='display-input'] {
+  --sk-display-input-bg: var(--color-sk-surface);
+  --sk-display-input-border: var(--color-sk-primary);
+  --sk-display-input-max-w: 28rem;
+  --sk-display-input-shadow: var(--shadow-sk-md);
+  --sk-display-input-shadow-focus: var(--shadow-sk-lg);
+  background-color: var(--sk-display-input-bg);
+  border: 2px solid var(--sk-display-input-border);
+  max-width: var(--sk-display-input-max-w);
+  @apply flex w-full items-center justify-center gap-2 rounded-sk-lg px-5 py-3;
+  box-shadow: var(--sk-display-input-shadow);
+}
+[data-sk='display-input']:focus-within {
+  box-shadow: var(--sk-display-input-shadow-focus);
+}
+[data-sk='display-input'] [data-part='prefix'] {
+  color: var(--color-sk-text-muted);
+  font-family: var(--font-sk-display, var(--font-sk-sans));
+  @apply text-3xl font-bold;
+}
+[data-sk='display-input'] [data-part='field'] {
+  color: var(--color-sk-text);
+  @apply min-w-0 flex-1 bg-transparent text-center text-2xl font-semibold outline-none;
+}
+[data-sk='display-input'] [data-part='field']::placeholder {
+  color: var(--color-sk-text-muted);
+}
+[data-sk='display-input'][data-numeric] [data-part='field'] {
+  font-family: var(--font-sk-display, var(--font-sk-sans));
+  @apply text-4xl font-bold;
+}
+@media (width >= 48rem) {
+  [data-sk='display-input'][data-numeric] [data-part='field'] {
+    @apply text-5xl;
+  }
+}
+[data-sk='display-input'] [data-part='suffix'] {
+  color: var(--color-sk-text-muted);
+  @apply shrink-0 text-sk-lg font-semibold;
+}

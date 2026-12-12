@@ -55,6 +55,8 @@ import { tagSpec } from '../components/Tag/Tag.catalog'
 import { kbdSpec } from '../components/Kbd/Kbd.catalog'
 import { spinnerSpec } from '../components/Spinner/Spinner.catalog'
 import { splashScreenSpec } from '../components/SplashScreen/SplashScreen.catalog'
+import { choiceTileSpec } from '../components/ChoiceTile/ChoiceTile.catalog'
+import { displayInputSpec } from '../components/DisplayInput/DisplayInput.catalog'
 import { progressSpec } from '../components/Progress/Progress.catalog'
 import { skeletonSpec } from '../components/Skeleton/Skeleton.catalog'
 import { radialProgressSpec } from '../components/RadialProgress/RadialProgress.catalog'
@@ -172,6 +174,8 @@ export const COMPONENT_CATALOG: ComponentSpec[] = [
   separatorSpec,
   spinnerSpec,
   splashScreenSpec,
+  choiceTileSpec,
+  displayInputSpec,
   progressSpec,
   skeletonSpec,
   radialProgressSpec,
